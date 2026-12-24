@@ -10,6 +10,7 @@ node_modules/**
 AGENTS.md
 .yarnrc
 vsc-extension-quickstart.md
+TESTING.md
 **/tsconfig.json
 **/eslint.config.js
 **/*.map
