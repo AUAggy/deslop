@@ -266,7 +266,7 @@
     "compile": "tsc -p ./",
     "watch": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node --sourcemap --watch",
     "pretest": "npm run compile && npm run lint",
-    "lint": "eslint src --ext .ts",
+    "lint": "eslint src",
     "test": "vscode-test",
     "test:workflow": "node scripts/test-workflow.cjs",
     "test:connections": "node src/test/connections.integration.cjs",
@@ -281,13 +281,12 @@
     "@types/mocha": "^10.0.6",
     "@types/node": "18.x",
     "@types/vscode": "^1.110.0",
-    "@typescript-eslint/eslint-plugin": "^6.15.0",
-    "@typescript-eslint/parser": "^6.15.0",
     "@vscode/test-cli": "^0.0.16",
     "@vscode/test-electron": "^3.1.0",
     "esbuild": "^0.28.1",
-    "eslint": "^8.56.0",
-    "typescript": "^5.3.3"
+    "eslint": "^10.17.0",
+    "typescript": "^5.3.3",
+    "typescript-eslint": "^8.77.0"
   },
   "dependencies": {
     "openai": "^6.33.0"
