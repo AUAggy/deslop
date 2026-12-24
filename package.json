@@ -289,6 +289,6 @@
     "typescript-eslint": "^8.77.0"
   },
   "dependencies": {
-    "openai": "^6.33.0"
+    "openai": "^7.80.0"
   }
 }
