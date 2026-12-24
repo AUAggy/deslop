@@ -2,6 +2,7 @@
 .vscode-test/**
 .vscode-test.mjs
 .claude/**
+.github/**
 src/**
 out/**
 node_modules/**
