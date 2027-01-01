@@ -29,6 +29,8 @@ Bring your own **OpenRouter or Venice API key** and choose your model. Your text
 
 ## Cut the filler, keep the point
 
+An illustration of the edit it aims for:
+
 > **Before:** It is worth noting that Parcelnote provides users with the ability to search release notes in a local folder.
 >
 > **After:** Parcelnote searches release notes in a local folder.
