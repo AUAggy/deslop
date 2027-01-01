@@ -25,3 +25,6 @@ pnpm-lock.yaml
 pnpm-workspace.yaml
 scripts/**
 evaluation/**
+# README images load from GitHub. Published listings still link to the older one.
+images/deslop-before-after.png
+images/deslop-review.png

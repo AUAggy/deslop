@@ -1,5 +1,5 @@
 import * as assert from 'assert';
-import { resolveEditorialPreferences, buildPreferenceInstructions, describeEditorialPreferences } from '../../editorial/preferences';
+import { resolveEditorialPreferences, buildPreferenceInstructions } from '../../editorial/preferences';
 import { resolveDocumentType, orderedDocumentTypes, DOCUMENT_TYPES } from '../../editorial/documentType';
 import { configureEditorialPreferences, type PreferenceSettingsUI } from '../../editorial/settings';
 
@@ -27,7 +27,6 @@ suite('Editorial preferences', () => {
             assert.ok(instructions.includes(phrase));
           }
         }
-        assert.ok(describeEditorialPreferences(preferences).includes(punctuation ? 'Punctuation style: preserve' : 'Punctuation style: default'));
       }
     }
   });

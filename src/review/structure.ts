@@ -30,7 +30,7 @@ export function analyzeReviewStructure(text: string): ReviewStructure {
     const end = close < 0 ? text.length : close + 3;
     if (!protectedSpans.some(span => span.start <= start && start < span.end)) {
       protectedSpans.push({ start, end });
-      if (close < 0) { joins.push({ ranges: [{ start, end }], reason: 'Coarse local block: unterminated HTML comment.' }); }
+      if (close < 0) { joins.push({ ranges: [{ start, end }], reason: 'Kept together: unclosed HTML comment.' }); }
     }
     commentCursor = end;
   }
@@ -47,9 +47,9 @@ export function analyzeReviewStructure(text: string): ReviewStructure {
     // Unmatched markers can extend across physical lines, but not an unrelated
     // blank-line-separated paragraph. The reason is visible on the resulting group.
     const block = paragraphs.find(p => p.start <= span.start && span.start <= p.end) ?? span;
-    joins.push({ ranges: [block], reason: `Coarse local block: ambiguous ${syntax}; review these changes together.` });
+    joins.push({ ranges: [block], reason: `Kept together: unclosed ${syntax}.` });
   };
-  const dependency = (ranges: Span[], syntax: string) => joins.push({ ranges, markers: true, reason: `Coupled ${syntax} delimiter changes.` });
+  const dependency = (ranges: Span[], syntax: string) => joins.push({ ranges, markers: true, reason: `Kept together: same ${syntax}.` });
   const inProtected = (offset: number) => {
     let lo = 0;
     let hi = protectedSpans.length;
@@ -81,14 +81,14 @@ export function analyzeReviewStructure(text: string): ReviewStructure {
     const kind = /^\s*(?:[-+*]\s|\d+[.)]\s)/.test(line) ? 'list'
       : /^\s*>/.test(line) ? 'blockquote' : /^\s*\|/.test(line) ? 'table' : '';
     if (block && (kind !== blockKind || inProtected(match.index!))) {
-      joins.push({ ranges: [block], reason: `Local ${blockKind} block changes are kept together.` }); block = undefined;
+      joins.push({ ranges: [block], reason: `Kept together: same ${blockKind}.` }); block = undefined;
     }
     if (kind && !inProtected(match.index!)) {
       if (!block) { block = { start: match.index!, end: match.index! + line.length }; blockKind = kind; }
       else { block.end = match.index! + line.length; }
     }
   }
-  if (block) { joins.push({ ranges: [block], reason: `Local ${blockKind} block changes are kept together.` }); }
+  if (block) { joins.push({ ranges: [block], reason: `Kept together: same ${blockKind}.` }); }
 
   const stacks = new Map<string, Span[]>();
   const brackets: Span[] = [];

@@ -1,16 +1,16 @@
 export type ErrorCategory = 'authentication' | 'credit' | 'rate-limit' | 'model' | 'permission' | 'network' | 'timeout' | 'cancelled' | 'malformed' | 'integrity' | 'unknown';
 const MESSAGES: Record<ErrorCategory, string> = {
-  authentication: 'The provider rejected this credential. Replace the key.',
-  credit: 'The provider reports insufficient credit. Check your provider account.',
-  'rate-limit': 'The provider rate limit was reached. Wait before retrying.',
-  model: 'The requested model is unavailable or not authorised. Check the model setting.',
-  permission: 'The provider refused this request. Check account permissions; this does not establish that the key is invalid.',
-  network: 'The provider could not be reached. Check your connection and retry.',
-  timeout: 'The provider request timed out. Usage charges may still apply.',
-  cancelled: 'Request cancelled. Provider usage charges may still apply.',
-  malformed: 'The provider returned an unsupported response. Retry explicitly.',
-  integrity: 'The rewrite changed protected content and was blocked.',
-  unknown: 'The provider request failed. Check your account or retry explicitly.',
+  authentication: 'The provider rejected your API key.',
+  credit: 'Your provider account is out of credit.',
+  'rate-limit': 'Rate limit reached. Wait a moment, then retry.',
+  model: 'This model is unavailable. Choose another.',
+  permission: 'The provider refused the request. Check your account permissions.',
+  network: 'Could not reach the provider. Check your connection.',
+  timeout: 'The request timed out. You may still be charged.',
+  cancelled: 'Request cancelled. You may still be charged.',
+  malformed: 'The provider sent a reply DeSlop could not read.',
+  integrity: 'Rewrite blocked because it changed protected content.',
+  unknown: 'The request failed.',
 };
 export type RecoveryAction = 'Replace Key' | 'Open Provider Account' | 'Change Model' | 'Retry';
 export interface BlockedRewrite { readonly text: string; readonly issues: readonly string[] }

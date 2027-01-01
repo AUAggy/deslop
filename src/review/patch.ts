@@ -195,10 +195,10 @@ export function composeReviewPatch(patch: ReviewPatch, selectedIds: Iterable<str
   const text = pieces.join('');
   // None means no edit, including no invisible-character cleanup of the source.
   const issues = ids.length === 0 ? [] : validateComposedText(patch.original, text);
-  const cleanupIssue = issues.findIndex(issue => issue.includes('requires output-integrity cleanup'));
+  const cleanupIssue = issues.findIndex(issue => issue === HIDDEN_CHARACTERS);
   if (cleanupIssue >= 0) {
-    const related = patch.groups.filter(group => !selected.has(group.id) && stripInvisible(group.before).text !== group.before).map(group => group.id);
-    if (related.length) { issues[cleanupIssue] += ` Excluded cleanup groups: ${related.join(', ')}. Include them explicitly or discard; no groups were added.`; }
+    const related = patch.groups.flatMap((group, i) => !selected.has(group.id) && stripInvisible(group.before).text !== group.before ? [i + 1] : []);
+    if (related.length) { issues[cleanupIssue] += ` Include change ${related.join(', ')} to remove them.`; }
   }
   return {
     text,
@@ -210,11 +210,13 @@ export function composeReviewPatch(patch: ReviewPatch, selectedIds: Iterable<str
   };
 }
 
+const HIDDEN_CHARACTERS = 'The result would still contain hidden characters.';
+
 /** Validation only: never silently clean up changes the user excluded. */
 export function validateComposedText(original: string, text: string): string[] {
   const issues = verifyProtectedRegions(original, text);
   if (stripInvisible(text).text !== text) {
-    issues.push('This selection requires output-integrity cleanup. Include the related cleanup group or choose the full rewrite; no excluded changes were added.');
+    issues.push(HIDDEN_CHARACTERS);
   }
   return issues;
 }

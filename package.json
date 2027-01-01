@@ -32,7 +32,7 @@
     "commands": [
       {
         "command": "deslop.humanizeSelection",
-        "title": "DeSlop Selection",
+        "title": "Rewrite Selection",
         "category": "DeSlop"
       },
       {
@@ -42,7 +42,7 @@
       },
       {
         "command": "deslop.showChanges",
-        "title": "Show Last Changes",
+        "title": "Show Last Explanations",
         "category": "DeSlop"
       },
       {
@@ -52,22 +52,22 @@
       },
       {
         "command": "deslop.disconnectProvider",
-        "title": "Disconnect Provider",
+        "title": "Remove API Key",
         "category": "DeSlop"
       },
       {
         "command": "deslop.returnToOperation",
-        "title": "Return to Active Operation",
+        "title": "Return to Rewrite",
         "category": "DeSlop"
       },
       {
         "command": "deslop.cancelOperation",
-        "title": "Cancel Operation",
+        "title": "Cancel Rewrite",
         "category": "DeSlop"
       },
       {
         "command": "deslop.copyResult",
-        "title": "Copy Completed Result",
+        "title": "Copy Rewrite",
         "category": "DeSlop"
       },
       {
@@ -82,23 +82,25 @@
       },
       {
         "command": "deslop.configureEditorialPreferences",
-        "title": "Configure Editorial Preferences",
+        "title": "Writing Preferences",
         "category": "DeSlop"
       },
       {
         "command": "deslop.review.applySelected",
         "title": "Apply Selected Changes",
-        "category": "DeSlop"
+        "category": "DeSlop",
+        "icon": "$(check)"
       },
       {
         "command": "deslop.review.acceptAll",
-        "title": "Accept Full Rewrite",
+        "title": "Apply All Changes",
         "category": "DeSlop"
       },
       {
         "command": "deslop.review.discard",
         "title": "Discard Rewrite",
-        "category": "DeSlop"
+        "category": "DeSlop",
+        "icon": "$(trash)"
       },
       {
         "command": "deslop.review.return",
@@ -107,32 +109,34 @@
       },
       {
         "command": "deslop.review.selectGroups",
-        "title": "Select Change Groups",
-        "category": "DeSlop"
+        "title": "Choose Changes",
+        "category": "DeSlop",
+        "icon": "$(list-selection)"
       },
       {
         "command": "deslop.review.selectAll",
-        "title": "Select All Change Groups",
+        "title": "Select All Changes",
         "category": "DeSlop"
       },
       {
         "command": "deslop.review.selectNone",
-        "title": "Clear Selected Groups",
+        "title": "Clear Selected Changes",
         "category": "DeSlop"
       },
       {
         "command": "deslop.review.showChanges",
-        "title": "Show Current Changes",
-        "category": "DeSlop"
+        "title": "Show Explanations",
+        "category": "DeSlop",
+        "icon": "$(info)"
       },
       {
         "command": "deslop.review.showFullProposal",
-        "title": "Inspect Full Proposal",
+        "title": "Show Full Rewrite",
         "category": "DeSlop"
       },
       {
         "command": "deslop.review.copyResult",
-        "title": "Copy Reviewed Result",
+        "title": "Copy Reviewed Text",
         "category": "DeSlop"
       }
     ],

@@ -9,7 +9,7 @@ import { isProseSelection, isCodeCommentSelection } from '../util/isProseSelecti
 import { missingUrls, verifyProtectedRegions, stripInvisible } from '../util/postCheck';
 import { resolveDocumentType, orderedDocumentTypes } from '../editorial/documentType';
 import { readEditorialPreferences, readRememberDocumentType, configureEditorialPreferences } from '../editorial/settings';
-import { buildPreferenceInstructions, describeEditorialPreferences } from '../editorial/preferences';
+import { buildPreferenceInstructions } from '../editorial/preferences';
 import { OperationSlot, RewriteOperation, sourceIsFresh } from './operation';
 import type { DocumentType, HumanizeResponse } from '../types';
 
@@ -79,10 +79,10 @@ export async function humanizeSelection(context: vscode.ExtensionContext): Promi
   const op = operations.acquire();
   if (!op) {
     const active = operations.active;
-    const action = await vscode.window.showInformationMessage('A DeSlop operation is already active.', 'Return to Operation', 'Cancel Operation');
+    const action = await vscode.window.showInformationMessage('A rewrite is already in progress.', 'Return to It', 'Cancel It');
     if (operations.active !== active || !active || active.terminal) { return; }
-    if (action === 'Return to Operation') { await returnToOperation(); }
-    if (action === 'Cancel Operation') { cancelOperation(); }
+    if (action === 'Return to It') { await returnToOperation(); }
+    if (action === 'Cancel It') { cancelOperation(); }
     return;
   }
   contextForCommands = context;
@@ -92,7 +92,7 @@ export async function humanizeSelection(context: vscode.ExtensionContext): Promi
     const token = op.begin('preparing');
     const editor = vscode.window.activeTextEditor;
     if (!editor || editor.selection.isEmpty) {
-      void vscode.window.showErrorMessage('Open a file and select the text you want to humanize.');
+      void vscode.window.showErrorMessage('Select some text first.');
       finish(op, 'cancelled');
       return;
     }
@@ -110,13 +110,13 @@ export async function humanizeSelection(context: vscode.ExtensionContext): Promi
     const defaultDocumentType = config.get('defaultDocumentType');
     const rememberDocumentType = readRememberDocumentType();
     if (isSelectionTooLong(text)) {
-      void vscode.window.showErrorMessage(`Selection is ~${approximateWordCount(text).toLocaleString()} words. Limit is ~3,000. Select a shorter passage.`);
+      void vscode.window.showErrorMessage(`That selection is about ${approximateWordCount(text).toLocaleString()} words. The limit is about 3,000.`);
       finish(op, 'cancelled');
       return;
     }
     if (!await isProseSelection(document, range)) {
       if (!op.owns(token)) { return; }
-      void vscode.window.showErrorMessage('DeSlop rewrites prose, not code. Select a comment or documentation block.');
+      void vscode.window.showErrorMessage('That looks like code. Select prose, a comment or a docstring.');
       finish(op, 'cancelled');
       return;
     }
@@ -135,7 +135,7 @@ export async function humanizeSelection(context: vscode.ExtensionContext): Promi
     await requestRewrite(op, context);
   } catch {
     if (operations.owns(op)) {
-      void vscode.window.showErrorMessage('DeSlop could not prepare this rewrite. Source text was not changed.');
+      void vscode.window.showErrorMessage('The rewrite could not start. Your text is unchanged.');
       finish(op, 'cancelled');
     }
   }
@@ -164,28 +164,28 @@ async function requestRewrite(op: Operation, context: vscode.ExtensionContext): 
   };
   for (let attempt = 0; attempt < MAX_ATTEMPTS && operations.owns(op); attempt++) {
     const token = op.begin('preparing');
-    if (!fresh(s)) { restorePrevious(); await recover(op, 'The source changed or closed. A new request will not be sent.'); return; }
+    if (!fresh(s)) { restorePrevious(); await recover(op, 'Your text changed or its file closed, so nothing was sent.'); return; }
     let key: string | undefined;
     try { key = await ensureApiKey(context.secrets, s.provider, op.controller.signal); }
     catch {
-      if (op.owns(token)) { restorePrevious(); await recover(op, 'Connection setup failed. No rewrite request was sent.'); }
+      if (op.owns(token)) { restorePrevious(); await recover(op, 'Key setup failed. Nothing was sent.'); }
       return;
     }
     if (!op.owns(token)) { return; }
     if (!key) {
-      if (previous) { restorePrevious(); await recover(op, 'Setup cancelled. Your previous result is still available.'); }
+      if (previous) { restorePrevious(); await recover(op, 'Key setup cancelled. Your previous rewrite is still available.'); }
       else { finish(op, 'cancelled'); }
       return;
     }
-    if (!fresh(s)) { restorePrevious(); await recover(op, 'The source changed or closed during setup.'); return; }
+    if (!fresh(s)) { restorePrevious(); await recover(op, 'Your text changed or its file closed during setup, so nothing was sent.'); return; }
     const requestToken = op.begin('requesting');
     try {
       const result = await vscode.window.withProgress({
         location: vscode.ProgressLocation.Notification,
-        title: `DeSlop: ${s.documentType} via ${s.provider} / ${s.model} — ${describeEditorialPreferences(s.preferences)}`,
+        title: `DeSlop: rewriting with ${s.model}`,
         cancellable: true,
       }, async (progress, cancellation) => {
-        progress.report({ message: 'Cancellation may not prevent provider usage charges.' });
+        progress.report({ message: 'You may be charged even if you cancel.' });
         const listener = cancellation.onCancellationRequested(() => {
           if (op.owns(requestToken)) { cancelOperation(); }
         });
@@ -206,7 +206,7 @@ async function requestRewrite(op: Operation, context: vscode.ExtensionContext): 
         return;
       }
       warnAboutMissingLinks(s.text, result.rewritten);
-      if (!fresh(s)) { await recover(op, 'The source changed or closed. Your completed rewrite is available to copy.'); return; }
+      if (!fresh(s)) { await recover(op, 'Your text changed or its file closed. You can still copy the rewrite.'); return; }
       if (s.autoAccept) { await applyResult(op, result.rewritten); }
       else { await reviewResult(op); }
       return;
@@ -222,15 +222,15 @@ async function requestRewrite(op: Operation, context: vscode.ExtensionContext): 
       if (canRetry && (failure.category === 'model' || failure.status === 400)) { actions.push('Change Model'); }
       if (canRetry && ['credit', 'permission', 'unknown'].includes(failure.category)) { actions.push('Manage Connection'); }
       const blocked = failure.blocked;
-      if (blocked) { actions.push('Copy Blocked Result'); }
-      if (op.result) { actions.push('Keep Result'); }
+      if (blocked) { actions.push('Copy Blocked Rewrite'); }
+      if (op.result) { actions.push('Keep Previous Rewrite'); }
       actions.push('Discard');
       const cause = blocked ? ` ${blocked.issues[0]}${blocked.issues.length > 1 ? ` (and ${blocked.issues.length - 1} more)` : ''}.` : '';
       const action = await vscode.window.showErrorMessage(
-        `${s.provider} / ${s.model}: ${failure.message}${cause} ${attempt + 1 < MAX_ATTEMPTS ? 'Retry retains the captured source and request choices.' : 'Retry limit reached; no further request will be sent.'}`, ...actions);
+        `${failure.message}${cause}${canRetry ? '' : ' Retry limit reached.'} (${s.model})`, ...actions);
       if (!op.owns(failureToken)) { return; }
       if (action === 'Retry') { continue; }
-      if (action === 'Copy Blocked Result' && blocked) { await vscode.env.clipboard.writeText(blocked.text); }
+      if (action === 'Copy Blocked Rewrite' && blocked) { await vscode.env.clipboard.writeText(blocked.text); }
       if (action === 'Replace Key' || action === 'Manage Connection') {
         try {
           if (action === 'Replace Key') { await promptAndSaveKey(context.secrets, s.provider, op.controller.signal); }
@@ -238,13 +238,13 @@ async function requestRewrite(op: Operation, context: vscode.ExtensionContext): 
         } catch { /* A failed connection action must not discard an existing completed result. */ }
         if (!op.owns(failureToken)) { return; }
         // Replacement does not silently incur another request.
-        const retry = await vscode.window.showInformationMessage('Retry the captured request? Provider usage charges may apply.', 'Retry');
+        const retry = await vscode.window.showInformationMessage('Retry the rewrite? You may be charged again.', 'Retry');
         if (!op.owns(failureToken)) { return; }
         if (retry === 'Retry') { continue; }
       }
       if (action === 'Change Model') { restorePrevious(); await changeModel(); return; }
       restorePrevious();
-      if (op.result && action !== 'Discard') { await recover(op, 'The completed result remains available.'); }
+      if (op.result && action !== 'Discard') { await recover(op, 'Your previous rewrite is still available.'); }
       else { finish(op, 'discarded'); }
       return;
     }
@@ -264,7 +264,7 @@ async function reviewResult(op: Operation): Promise<void> {
     op.result = result.text;
     await applyResult(op, result.text, result.summary);
   } catch {
-    if (op.owns(token)) { await recover(op, 'Review could not be opened. Your result is still available.'); }
+    if (op.owns(token)) { await recover(op, 'The review could not open. Your rewrite is still available.'); }
   }
 }
 
@@ -274,10 +274,10 @@ async function applyResult(op: Operation, text: string, summary?: AppliedSelecti
   if (text === s.text) { finish(op, 'discarded'); return; }
   const protectedIssues = verifyProtectedRegions(s.text, text);
   if (protectedIssues.length || stripInvisible(text).text !== text) {
-    await recover(op, 'This selection failed output-integrity checks. It cannot be applied.');
+    await recover(op, 'These changes would alter protected content or leave hidden characters, so they were not applied.');
     return;
   }
-  if (!fresh(s)) { await recover(op, 'The source changed or closed. Application was blocked.'); return; }
+  if (!fresh(s)) { await recover(op, 'Your text changed or its file closed, so the rewrite was not applied.'); return; }
   const token = op.begin('applying');
   let applied = false;
   try {
@@ -293,7 +293,7 @@ async function applyResult(op: Operation, text: string, summary?: AppliedSelecti
     }, { undoStopBefore: true, undoStopAfter: true });
   } catch { /* Recover without exposing source/provider payloads. */ }
   if (!op.owns(token)) { return; }
-  if (!applied) { await recover(op, 'The edit could not be applied. Your result is still available.'); return; }
+  if (!applied) { await recover(op, 'The rewrite could not be applied. It is still available.'); return; }
   // Terminal state first: once the editor confirmed the edit, optional explanation
   // storage must not own correctness or keep the operation in 'applying'. finish()
   // clears the completed result, so capture what the changelog needs beforehand.
@@ -302,20 +302,20 @@ async function applyResult(op: Operation, text: string, summary?: AppliedSelecti
   try {
     if (appliedResult) { logChanges(appliedResult.changes, s.documentType, { show: s.showChangeLog, summary }); }
   } catch {
-    void vscode.window.showWarningMessage('Rewrite applied, but the change log could not be updated. Undo restores the original selection.');
+    void vscode.window.showWarningMessage('Rewrite applied, but its explanations could not be saved.');
     return;
   }
-  void vscode.window.showInformationMessage('Rewrite applied. Undo restores the original selection.');
+  void vscode.window.showInformationMessage(summary && !summary.fullRewrite ? `Applied ${summary.selectedGroups} of ${summary.totalGroups} changes.` : 'Rewrite applied.');
 }
 
 async function recover(op: Operation, message: string): Promise<void> {
   if (!operations.owns(op)) { return; }
   const token = op.begin('recoverable');
-  const actions = op.result ? ['Copy Result', 'Review Full Proposal', 'Discard'] : ['Discard'];
+  const actions = op.result ? ['Copy Rewrite', 'Review', 'Discard'] : ['Discard'];
   const action = await vscode.window.showWarningMessage(message, ...actions);
   if (!op.owns(token)) { return; }
-  if (action === 'Copy Result') { await copyResult(); }
-  if (action === 'Review Full Proposal') { await reviewResult(op); }
+  if (action === 'Copy Rewrite') { await copyResult(); }
+  if (action === 'Review') { await reviewResult(op); }
   if (action === 'Discard') { finish(op, 'discarded'); }
   // Dismissal intentionally retains recovery until an explicit action or reload.
 }
@@ -324,8 +324,8 @@ export async function returnToOperation(): Promise<void> {
   const op = operations.active;
   if (!op || op.terminal) { return; }
   if (op.state === 'reviewing') { await returnToReview(); }
-  else if (op.state === 'recoverable') { await recover(op, 'DeSlop has a pending operation. Changed or closed source cannot be overwritten.'); }
-  else { void vscode.window.showInformationMessage(`DeSlop is ${op.state}. Use Cancel Operation to stop. Cancellation may still incur provider usage charges.`); }
+  else if (op.state === 'recoverable') { await recover(op, 'You have an unfinished rewrite.'); }
+  else { void vscode.window.showInformationMessage('The rewrite is still in progress. To stop it, run DeSlop: Cancel Rewrite.'); }
 }
 
 export function cancelOperation(): void {
@@ -347,7 +347,7 @@ async function regenerate(revision: Partial<RequestSnapshot>): Promise<void> {
   const context = contextForCommands;
   if (!op || !context || !op.snapshot || !['reviewing', 'recoverable'].includes(op.state)) { return; }
   const token = op.token;
-  const consent = await vscode.window.showWarningMessage('Regenerate from the captured source with new choices? This sends another potentially billable request. The previous result remains available if the request fails.', 'Regenerate');
+  const consent = await vscode.window.showWarningMessage('Rewrite again with the new choices? You may be charged again. If it fails, you keep the current rewrite.', 'Regenerate');
   if (!op.owns(token) || consent !== 'Regenerate') { return; }
   op.begin('preparing'); // invalidate the awaiting review before resolving it
   cancelReview();
@@ -372,7 +372,7 @@ export async function changeModel(): Promise<void> {
     return;
   }
   const snapshot = op.snapshot;
-  const model = await vscode.window.showInputBox({ prompt: `Model ID for ${snapshot.provider}; applies to this operation only`, value: snapshot.model,
+  const model = await vscode.window.showInputBox({ prompt: `Model ID for ${snapshot.provider}; for this rewrite only`, value: snapshot.model,
     validateInput: value => value.trim() && value.length <= 200 && !/[\r\n]/.test(value) ? undefined : 'Enter a model ID (maximum 200 characters).' });
   if (operations.owns(op) && op.snapshot === snapshot && model && model.trim() !== snapshot.model) { await regenerate({ model: model.trim() }); }
 }

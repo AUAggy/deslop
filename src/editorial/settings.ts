@@ -29,14 +29,14 @@ const nativeUI: PreferenceSettingsUI = {
   async chooseAction() {
     const picked = await vscode.window.showQuickPick([
       { label: 'Choose preferences', action: 'edit' as const },
-      { label: 'Reset both preferences to off', action: 'reset' as const },
-    ], { placeHolder: 'User settings only. Existing results do not change; regeneration may incur charges.' });
+      { label: 'Turn both off', action: 'reset' as const },
+    ], { placeHolder: 'Applies to future rewrites' });
     return picked?.action;
   },
   async choose(items) {
     return vscode.window.showQuickPick(items, {
       canPickMany: true,
-      placeHolder: 'Select preferences, then confirm. Neither is an exact preservation guarantee.',
+      placeHolder: 'The model is asked to follow these, but may not do so exactly',
     });
   },
   async write(key, value) {

@@ -53,7 +53,7 @@ function compare(a: Token[], b: Token[], start: number, end: number, newStart: n
   if (cells > budget.cells || depth >= 32) {
     const anchors = depth < 32 ? uniqueAnchors(a, b) : [];
     if (!anchors.length) {
-      return [{ start, end, newStart, newEnd, reason: 'Coarse local comparison block: bounded matching could not separate these changes.' }];
+      return [{ start, end, newStart, newEnd, reason: 'Kept together: too many edits to separate.' }];
     }
     const edits: TextEdit[] = [];
     let ai = 0;

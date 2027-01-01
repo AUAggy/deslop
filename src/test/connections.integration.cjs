@@ -139,8 +139,8 @@ async function main() {
     }
   });
   await check('model test requires charge consent', async () => {
-    picked.push('Test Model Readiness (may incur charges)'); await onboarding.manageConnection(secrets, 'openrouter'); assert.equal(completions.length, 0);
-    picked.push('Test Model Readiness (may incur charges)'); warnings.push('Run Test'); await onboarding.manageConnection(secrets, 'openrouter'); assert.equal(completions.length, 1);
+    picked.push('Test Model (may cost a little)'); await onboarding.manageConnection(secrets, 'openrouter'); assert.equal(completions.length, 0);
+    picked.push('Test Model (may cost a little)'); warnings.push('Run Test'); await onboarding.manageConnection(secrets, 'openrouter'); assert.equal(completions.length, 1);
   });
   await check('inference captures provider/model/signal and bounded preferences', async () => {
     active = 'venice'; const controller = new AbortController();
@@ -190,7 +190,7 @@ async function main() {
     await check('late test of a replaced credential cannot report current authentication success', async () => {
       let release;
       getImpl = () => new Promise(resolve => { release = resolve; });
-      picked.push('Test Authentication');
+      picked.push('Test Key');
       const testing = onboarding.manageConnection(secrets, 'openrouter'); await tick();
       getImpl = async () => ({ data: {} }); inputs.push('newer-candidate');
       await onboarding.promptAndSaveKey(secrets, 'openrouter');
@@ -199,10 +199,10 @@ async function main() {
       assert.match(lastTitle, /not tested/);
     });
     await check('model readiness status names its tested model and does not follow model setting drift', async () => {
-      picked.push('Test Model Readiness (may incur charges)'); warnings.push('Run Test');
+      picked.push('Test Model (may cost a little)'); warnings.push('Run Test');
       await onboarding.manageConnection(secrets, 'openrouter');
       await onboarding.manageConnection(secrets, 'openrouter');
-      assert.match(lastTitle, /model openai\/gpt-6-luna responded at/);
+      assert.match(lastTitle, /openai\/gpt-6-luna replied at/);
       modelOverride = 'new-model';
       await onboarding.manageConnection(secrets, 'openrouter');
       assert.match(lastTitle, /not tested/);

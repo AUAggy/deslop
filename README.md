@@ -10,11 +10,13 @@
   <a href="https://github.com/AUAggy/deslop/releases">Download VSIX</a>
 </p>
 
-Remove AI filler from Markdown, READMEs, comments, commit messages and articles without leaving your editor. DeSlop rewrites your selection, shows a native diff, and lets you apply only the changes you choose.
+Remove AI filler from Markdown, READMEs, comments, commit messages and articles without leaving your editor. DeSlop rewrites your selection, shows a native diff, and applies only the changes you choose.
 
-Use your own **OpenRouter or Venice API key** and choose your model. No DeSlop account. Provider usage is billed to you.
+![DeSlop review in VS Code: original text on the left, rewrite on the right, with two of three changes selected](images/deslop-review.png)
 
-Over **4,000 downloads** across the VS Code Marketplace and Open VSX.
+*The review screen with a sample README. The middle change is left out, so that paragraph keeps its original text.*
+
+Use your own **OpenRouter or Venice API key** and choose your model. There is no DeSlop account; your provider bills you for usage.
 
 <p align="center">
   <a href="#getting-started">Get started</a> ·
@@ -25,56 +27,38 @@ Over **4,000 downloads** across the VS Code Marketplace and Open VSX.
 
 ## Cut the filler, keep the point
 
-DeSlop targets padded lead-ins, repeated claims, hype and canned phrasing. It edits existing prose rather than supplying missing evidence or facts.
-
-**Before**
-
-> It is worth noting that Parcelnote provides users with the ability to search release notes in a local folder.
-
-**After**
-
-> Parcelnote searches release notes in a local folder.
-
-Illustrative edit, not a recorded model output. Results depend on your model and source text.
-
-![Illustrative README rewrite: AI filler removed without adding claims](images/deslop-before-after.png)
-
-Technical terms such as “robust estimator” and “critical section” are not filler. Useful qualifications, constraints and deliberate voice belong in the result. Already-clear text may need no changes.
+DeSlop targets padded lead-ins, repeated claims, hype and canned phrasing. It asks the model to keep technical terms such as “robust estimator”, useful qualifications and deliberate voice. Code blocks, inline code and frontmatter are checked after every rewrite.
 
 ## Getting started
 
 Install **DeSlop** from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=AUAggy.deslop) or [Open VSX for VSCodium](https://open-vsx.org/extension/AUAggy/deslop). For manual installation, download a release VSIX and run **Extensions: Install from VSIX…**.
 
-1. **Select prose**, then press **Shift+Alt+D** or run **DeSlop: DeSlop Selection**.
-2. Paste your provider's API key when prompted. **Get Key** opens [OpenRouter](https://openrouter.ai/keys) or [Venice](https://venice.ai/settings/api) so you can create one, then return to setup without reselecting text.
-3. Choose a document type if asked: **README**, **Docstring/Comment**, **Commit Message** or **Blog/Article**. Recognised README, comment and commit-message contexts can skip the picker; explicit defaults take precedence.
-4. Review the diff. Apply the full rewrite, choose change groups, or discard it. One **Undo** restores the original selection after application.
-
-A provider account, suitable model access, internet connection and any required credits are needed. API keys are the only connection method.
+1. **Select prose**, then press **Shift+Alt+D** or run **DeSlop: Rewrite Selection**.
+2. Paste your API key when asked. **Get Key** opens [OpenRouter](https://openrouter.ai/keys) or [Venice](https://venice.ai/settings/api) so you can create one. Your selection is kept.
+3. Choose a document type if asked: **README**, **Docstring/Comment**, **Commit Message** or **Blog/Article**. DeSlop recognises README files, code comments and commit messages by itself.
+4. Review the diff, then apply it. One **Undo** restores your original text.
 
 ## Review and choose your edits
 
-- **Select Change Groups** includes or excludes edits and updates the read-only preview. You can reveal a group's location from the picker. Changing the selection makes no new model request.
-- **Show Current Changes** opens the model's explanations before you decide. Explanations may be incomplete; inspect the text itself.
-- **Apply Selected Changes** applies the displayed result. **Accept Full Rewrite** takes every group; **Discard Rewrite** leaves the source untouched.
+The buttons at the top of the review apply the selected changes, choose changes, show the model's explanations, or discard the rewrite. The status bar shows how many changes are selected.
 
-Related edits may stay grouped to avoid splitting markup or protected content. Ambiguous blocks can form a larger group. Check the combined result: partial acceptance is not a guarantee that meaning survives.
+Clear a change to keep your original text; the preview updates without another request. Edits that depend on each other, such as both halves of a link, stay together.
 
 | Action | Windows / Linux | macOS |
 |---|---|---|
 | Rewrite selection | `Shift+Alt+D` | `Shift+Alt+D` |
-| Select change groups | `Ctrl+Alt+G` | `Cmd+Alt+G` |
+| Choose changes | `Ctrl+Alt+G` | `Cmd+Alt+G` |
 | Apply selected changes | `Ctrl+Alt+Enter` | `Cmd+Alt+Enter` |
 
-To discard, use the **Discard** button or close the review. Review shortcuts apply only while the associated review is active and the picker is closed. Review actions also appear in the Command Palette while a review is open.
+Closing the review discards the rewrite.
 
 ## Your key, model and writing preferences
 
-**DeSlop: Manage Connection** lets you enter or replace a key, test authentication, open your provider account or disconnect. Each provider keeps its own credential. Cancelling or failing validation during replacement leaves the stored key intact; Disconnect removes it locally after confirmation, without revoking it at the provider.
+**DeSlop: Manage Connection** lets you add, replace, test or remove a key. Each provider keeps its own. If a new key fails its check, the old one stays. Removing a key here does not revoke it at the provider.
 
-**DeSlop: Configure Editorial Preferences** offers two optional requests: preserve punctuation style and preserve paragraph/list structure. Both default off. They guide the model, not guarantee exact formatting. Changing preferences for a completed proposal requires explicit regeneration and another potentially billable request. DeSlop does not build a voice profile from your writing.
+**DeSlop: Writing Preferences** can ask the model to keep your punctuation style, or your paragraphs and lists. Both are off by default.
 
-Cancel inference when needed. Retry keeps your request choices. If the source changes or closes, DeSlop blocks stale application and offers **Copy Completed Result** so the rewrite is not lost. Pending results are lost on editor reload.
+If your text changes while a rewrite is in progress, DeSlop will not overwrite it. You can still copy the rewrite, until you reload the editor.
 
 ## Settings
 
@@ -95,16 +79,17 @@ Review bypass, automatic explanations, editorial preferences and remembered type
 
 ## Privacy and costs
 
-Selected text, editing instructions and enabled preferences go over HTTPS directly to your selected provider. There is no DeSlop inference server. Provider and upstream model-service policies apply; do not send text you would not share with them.
+Selected text, editing instructions and enabled preferences go over HTTPS directly to your selected provider. There is no DeSlop server. Your provider's policies apply, and so do those of the model service behind it; do not send text you would not share with them. Requests to OpenRouter also include DeSlop's name and repository address.
 
 API keys use your editor's **SecretStorage**, not `settings.json`. DeSlop adds no telemetry and keeps pending reviews in memory rather than maintaining a writing history. Editor storage and clipboard behaviour are separate.
 
-You pay your provider for inference. Authentication checks do not request a completion; optional model-readiness tests do, with a charge warning first. Cancelling a request cannot guarantee the provider has not already incurred usage.
+You pay your provider for inference. Testing a key is free; testing a model sends a short message, after a warning. You may be charged for a request you cancel.
 
 ## Limits
 
 - Prose selections only, up to **16,000 characters** (roughly 3,000 words). One active operation per extension host.
-- Protected-content checks cover backtick and tilde code fences, inline code and YAML/TOML frontmatter. A changed or removed link triggers a warning. Checks do not verify facts or prove meaning preservation. Check numbers, identifiers, conditions and negation before applying.
+- Protected-content checks cover backtick and tilde code fences, inline code and YAML/TOML frontmatter. A changed or removed link triggers a warning. Checks do not verify facts or prove that meaning is preserved. Read numbers, identifiers, conditions and negation before applying, especially when you leave some changes out.
+- Results depend on your model and text. DeSlop cannot supply missing evidence, the model's explanations may be incomplete, and writing preferences are requests, not guarantees.
 - DeSlop edits for readers. It makes no AI-detector-evasion or “undetectable text” promise.
 
 For detailed grouping limits, editor compatibility and development checks, see [Testing](TESTING.md). The [editorial evaluation guide](evaluation/README.md) explains the corpus and review criteria; it is not a published quality benchmark.

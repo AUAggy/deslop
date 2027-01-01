@@ -80,7 +80,7 @@ suite('deterministic review composition', () => {
       const rewritten = original.replace('Old intro', 'New intro').replace('one', 'ONE').replace('three', 'THREE').replace('Old end', 'New end');
       const patch = createReviewPatch(original, rewritten);
       assert.strictEqual(patch.groups.length, 3);
-      assert.match(patch.groups[1].reason!, /Local/);
+      assert.match(patch.groups[1].reason!, /same (list|blockquote|table)/);
       assert.strictEqual(composeReviewPatch(patch, [patch.groups[1].id]).text, original.replace('one', 'ONE').replace('three', 'THREE'));
     }
     const patch = createReviewPatch('old\nanchor\ntail', 'new\nextra\nanchor\nTAIL');
@@ -145,7 +145,7 @@ suite('deterministic review composition', () => {
     const rewritten = original.replace('Line 3.', 'Changed third line.').replace('Line 497.', 'Changed later line.');
     const patch = createReviewPatch(original, rewritten);
     assert.strictEqual(patch.groups.length, 2);
-    assert.ok(patch.groups.every(group => !group.reason?.includes('Coarse')));
+    assert.ok(patch.groups.every(group => !/unclosed|too many/.test(group.reason ?? '')));
     assert.strictEqual(composeReviewPatch(patch, ['group-1']).text, original.replace('Line 3.', 'Changed third line.'));
   });
 
@@ -164,7 +164,7 @@ suite('deterministic review composition', () => {
       const rewritten = `New intro.\n\n${after}\nNew conclusion.`;
       const patch = createReviewPatch(original, rewritten);
       assert.strictEqual(patch.groups.length, 3, before);
-      assert.match(patch.groups[1].reason!, /Coupled/);
+      assert.match(patch.groups[1].reason!, /Kept together: same/);
       assert.strictEqual(composeReviewPatch(patch, ['group-2']).text, `Old intro.\n\n${after}\nOld conclusion.`);
     }
   });
@@ -183,7 +183,7 @@ suite('deterministic review composition', () => {
       const patch = createReviewPatch(original, rewritten);
       assert.strictEqual(patch.groups.length, 3, before);
       assert.strictEqual(composeReviewPatch(patch, ['group-2']).text, `Old intro.\n\n${after}\n\nOld end.`);
-      assert.match(patch.groups[1].reason!, /Coupled/);
+      assert.match(patch.groups[1].reason!, /Kept together: same/);
     }
   });
 
@@ -202,7 +202,7 @@ suite('deterministic review composition', () => {
     const rewritten = original.replaceAll('Old', 'New').replaceAll('old', 'new');
     const patch = createReviewPatch(original, rewritten);
     assert.strictEqual(patch.groups.length, 3);
-    assert.match(patch.groups[1].reason!, /Coarse local block/);
+    assert.match(patch.groups[1].reason!, /unclosed/);
     assert.strictEqual(composeReviewPatch(patch, ['group-1']).text, original.replace('Old intro', 'New intro'));
   });
 
@@ -222,8 +222,8 @@ suite('deterministic review composition', () => {
     const partial = composeReviewPatch(patch, [patch.groups[1].id]);
     assert.strictEqual(partial.text, 'bad\u200b\nanchor\nnew');
     assert.strictEqual(partial.issues.length, 1);
-    assert.match(partial.issues[0], /cleanup/);
-    assert.match(partial.issues[0], /Excluded cleanup groups: group-1/);
+    assert.match(partial.issues[0], /hidden characters/);
+    assert.match(partial.issues[0], /Include change 1 /);
     assert.deepStrictEqual(composeReviewPatch(patch, patch.groups.map(g => g.id)).issues, []);
     assert.strictEqual(composeReviewPatch(patch, []).text, original);
   });
@@ -241,7 +241,7 @@ suite('deterministic review composition', () => {
       const rewritten = Array.from({ length: 4000 }, (_, i) => `${repeated ? 'different' : 4000 - i}\n`).join('');
       const patch = createReviewPatch(original, rewritten);
       assert.ok(patch.groups.length >= 1);
-      if (repeated) { assert.ok(patch.groups.some(group => group.reason?.includes('Coarse'))); }
+      if (repeated) { assert.ok(patch.groups.some(group => group.reason?.includes('too many'))); }
       assert.strictEqual(composeReviewPatch(patch, patch.groups.map(group => group.id)).text, rewritten);
     }
     assert.ok(Date.now() - start < 2000, 'bounded fallback should finish well under two seconds');
@@ -252,9 +252,9 @@ suite('deterministic review composition', () => {
     const rewritten = original.replace('Old intro', 'New intro').replace('x '.repeat(2000), 'y '.repeat(2000)).replace('Old conclusion', 'New conclusion');
     const patch = createReviewPatch(original, rewritten);
     assert.strictEqual(patch.groups.length, 3);
-    assert.ok(!patch.groups[0].reason?.includes('Coarse'));
-    assert.match(patch.groups[1].reason!, /Coarse local comparison/);
-    assert.ok(!patch.groups[2].reason?.includes('Coarse'));
+    assert.ok(!patch.groups[0].reason?.includes('too many'));
+    assert.match(patch.groups[1].reason!, /too many edits/);
+    assert.ok(!patch.groups[2].reason?.includes('too many'));
     assert.strictEqual(composeReviewPatch(patch, ['group-1']).text, original.replace('Old intro', 'New intro'));
   });
 

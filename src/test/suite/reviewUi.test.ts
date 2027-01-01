@@ -37,6 +37,7 @@ function harness() {
   const warnings: string[] = [];
   const output: { lines: string[]; shown: number } = { lines: [], shown: 0 };
   const pickers: any[] = [];
+  const statusItems: { text: string }[] = [];
   const reveals: { uri: string; start: number; end: number }[] = [];
   let clipboard = '';
   let failOpen = false;
@@ -105,7 +106,7 @@ function harness() {
         },
       },
       onDidChangeActiveTextEditor: changedEditor.event,
-      createStatusBarItem: () => ({ show() {}, hide() {}, dispose() {} }),
+      createStatusBarItem: () => { const item = { text: '', show() {}, hide() {}, dispose() {} }; statusItems.push(item); return item; },
       showWarningMessage: async (message: string) => { warnings.push(message); },
       showInformationMessage: async (message: string) => { warnings.push(message); },
       createOutputChannel: () => ({
@@ -152,7 +153,7 @@ function harness() {
   review.registerReviewCommands({ subscriptions } as any);
   const run = (action: string, target?: unknown) => commands.get(`deslop.review.${action}`)?.(target);
   return {
-    review, group, run, providers, contexts, warnings, output, pickers, commands, reveals,
+    review, group, run, providers, contexts, warnings, output, pickers, commands, reveals, statusItems,
     get clipboard() { return clipboard; }, get diffCalls() { return diffCalls; },
     getPreview: () => providers.get('deslop-review').provideTextDocumentContent(group.tabs.find(tab => tab.input.modified.toString().includes('selected-read-only')).input.modified),
     close: () => api.window.tabGroups.close(group.tabs.find(tab => tab.input.modified.toString().includes('selected-read-only'))),
@@ -181,15 +182,18 @@ suite('review UI lifecycle — public API fakes', () => {
     await h.run('selectGroups');
     const picker = h.pickers[0];
     assert.strictEqual(picker.items.length, 2);
+    assert.deepStrictEqual([picker.items[1].label, picker.items[1].description, picker.items[1].detail], ['2. THREE', 'line 3', 'Was: three']);
     picker.selection.fire([picker.items[1]]);
     assert.strictEqual(h.getPreview(), 'one\nanchor\nTHREE');
+    assert.strictEqual(h.statusItems.length, 1);
+    assert.match(h.statusItems[0].text, /1 of 2 changes selected/);
     assert.strictEqual(h.clipboard, '');
     assert.strictEqual(h.output.shown, 0);
     await h.run('copyResult');
     assert.strictEqual(h.clipboard, 'one\nanchor\nTHREE');
     await h.run('showChanges');
     assert.strictEqual(h.output.shown, 1);
-    assert.ok(h.output.lines.some(line => /FULL proposal/.test(line)));
+    assert.ok(h.output.lines.some(line => /full rewrite/.test(line)));
     await h.run('applySelected');
     const result = await pending;
     assert.strictEqual(result.kind, 'apply');
@@ -251,7 +255,7 @@ suite('review UI lifecycle — public API fakes', () => {
       assert.deepStrictEqual(await pending, { kind: 'discard' });
       await Promise.resolve();
       assert.strictEqual(h.contexts.get('deslop.reviewAvailable'), false);
-      assert.ok(h.warnings.some(message => /tabs manually/.test(message)));
+      assert.ok(h.warnings.some(message => /Close them yourself/.test(message)));
       h.dispose();
     }
   });
@@ -358,7 +362,7 @@ suite('review UI lifecycle — public API fakes', () => {
     h.delayUpdates();
     await h.run('acceptAll');
     assert.strictEqual(h.contexts.get('deslop.reviewAvailable'), true);
-    assert.ok(h.warnings.some(message => /not yet identical/.test(message)));
+    assert.ok(h.warnings.some(message => /still updating/.test(message)));
     h.acknowledge();
     await h.run('applySelected');
     const result = await pending;
@@ -399,8 +403,8 @@ suite('review UI lifecycle — public API fakes', () => {
     assert.strictEqual(h.output.shown, 0);
     changes.showReviewChanges([{ pattern: 'current', action: 'pending' }]);
     changes.showChangelog();
-    assert.ok(h.output.lines.some(line => /No model explanations/.test(line)));
-    assert.ok(h.output.lines.some(line => /may describe excluded/.test(line)));
+    assert.ok(h.output.lines.some(line => /model gave no notes/.test(line)));
+    assert.ok(h.output.lines.some(line => /changes you left out/.test(line)));
     assert.ok(!h.output.lines.some(line => /current/.test(line)));
     changes.logChanges([], 'README', { show: true });
     assert.strictEqual(h.output.shown, 3);

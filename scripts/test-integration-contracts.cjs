@@ -99,7 +99,10 @@ async function main() {
     const config = manifest.contributes.configuration.properties['deslop.' + property];
     assert.equal(config.default, false); assert.equal(config.scope, 'application');
   }
-  for (const menu of manifest.contributes.menus['editor/title']) assert.equal(menu.when, 'deslop.reviewActive');
+  for (const menu of manifest.contributes.menus['editor/title']) {
+    assert.equal(menu.when, 'deslop.reviewActive');
+    assert.match(manifest.contributes.commands.find(command => command.command === menu.command).icon, /^\$\([a-z-]+\)$/);
+  }
   assert.equal(manifest.activationEvents, undefined, 'contributed commands activate the extension by themselves');
   assert.equal(manifest.dependencies, undefined, 'no runtime dependencies');
   for (const file of ['src/extension.ts', 'src/commands/onboarding.ts', 'src/api/errors.ts']) {

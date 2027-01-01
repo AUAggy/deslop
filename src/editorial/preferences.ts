@@ -31,7 +31,3 @@ export function buildPreferenceInstructions(preferences: EditorialPreferences): 
     ...instructions,
   ].join('\n');
 }
-
-export function describeEditorialPreferences(preferences: EditorialPreferences): string {
-  return `Punctuation style: ${preferences.preservePunctuationStyle ? 'preserve' : 'default'}; paragraph/list structure: ${preferences.preserveParagraphListStructure ? 'preserve' : 'default'}`;
-}

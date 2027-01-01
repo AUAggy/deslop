@@ -247,8 +247,8 @@ test('optional post-apply explanation failure cannot strand a successful edit', 
     if (!autoAccept) { await accept(); }
     await run;
     assert.equal(state.edits.length, 1);
-    assert.ok(!state.infos.some(message => message.startsWith('DeSlop is applying.')), 'must leave applying');
-    assert.ok(state.warnings.some(message => message.includes('change log could not be updated')));
+    assert.ok(!state.infos.some(message => message.includes('still in progress')), 'must leave applying');
+    assert.ok(state.warnings.some(message => message.includes('explanations could not be saved')));
     state.review = deferred();
     const second = start(); await settle();
     assert.equal(state.requests.length, 2, 'terminal applied state must release the singleton');
@@ -260,7 +260,7 @@ test('failed edit is not announced as success and retains the exact composed res
   state.applied = false; const run = start(); await settle();
   await accept('Partially clear prose.'); await run;
   assert.equal(state.logs.length, 0);
-  assert.ok(!state.infos.some(message => message.startsWith('Rewrite applied')));
+  assert.ok(!state.infos.some(message => /applied/i.test(message)));
   await api.copyResult(); assert.deepEqual(state.clipboard, ['Partially clear prose.']);
 });
 
@@ -274,13 +274,13 @@ test('unsafe composed protected-content changes are blocked again before edit', 
   state.text = 'Original `identifier` prose.';
   const run = start(); await settle(); await accept('Changed `other` prose.'); await run;
   assert.equal(state.edits.length, 0);
-  assert.ok(state.warnings.some(message => message.includes('output-integrity')));
+  assert.ok(state.warnings.some(message => message.includes('not applied')));
 });
 
 test('composed output requiring invisible-character cleanup cannot silently change before edit', async () => {
   const run = start(); await settle(); await accept(`Clear${String.fromCodePoint(0x200b)} prose.`); await run;
   assert.equal(state.edits.length, 0);
-  assert.ok(state.warnings.some(message => message.includes('output-integrity')));
+  assert.ok(state.warnings.some(message => message.includes('not applied')));
 });
 
 test('captured user auto-accept remains an explicit full-rewrite choice', async () => {
@@ -307,7 +307,7 @@ test('dismissed regeneration failure retains prior completed result', async () =
 test('failed explicit regeneration retains prior result and request metadata', async () => {
   const run = start(); await settle();
   state.newModel = 'revised-model'; state.warningAction = 'Regenerate';
-  state.failures = 1; state.errorActions = ['Keep Result'];
+  state.failures = 1; state.errorActions = ['Keep Previous Rewrite'];
   await api.changeModel(); await run;
   assert.equal(state.requests.length, 2);
   assert.equal(state.requests[1].options.model, 'revised-model');
@@ -319,7 +319,7 @@ test('failed explicit regeneration retains prior result and request metadata', a
 
 test('blocked rewrite names the cause and offers a copy, never an edit', async () => {
   state.failure = { category: 'integrity', message: 'Blocked.', blocked: { text: 'Blocked prose.', issues: ['inline code changed or missing: `foo`', 'code fence changed or missing: ```sh'] } };
-  state.errorActions = ['Copy Blocked Result'];
+  state.errorActions = ['Copy Blocked Rewrite'];
   await start();
   assert.match(state.errors[0], /`foo`.*1 more/);
   assert.deepEqual(state.clipboard, ['Blocked prose.']);

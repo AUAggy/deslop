@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.3.0 -- unreleased
+
+- **The review is easier to read.** The main actions are now icons at the top of the review instead of text buttons repeated in the status bar, which shows how many changes are selected. The list of changes puts the new text first.
+- **Messages and command names are shorter.** The main command is now "Rewrite Selection", "Configure Editorial Preferences" is "Writing Preferences", and "Disconnect Provider" is "Remove API Key". Keyboard shortcuts and command IDs are unchanged.
+- **Requests share less about your computer.** The bundled OpenAI library sent your operating system, processor type and Node version to your provider. DeSlop no longer uses it, and its own code is less than half the size.
+- **The README shows the real review screen** and says that requests to OpenRouter identify DeSlop.
+
 ## v0.2.1 -- unreleased
 
 - **Commit messages can be rewritten.** Text in Git commit editors was rejected as code. The same fix covers `README.rst`, `README.mdown`, `README.mkd`, and any `.rst`, `.adoc` or `.mdx` file.

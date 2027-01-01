@@ -9,7 +9,7 @@ Use an isolated feature checkout and an Extension Development Host. Do not insta
 **Credential boundary:** a disposable editor profile does not guarantee a separate SecretStorage/keychain namespace. Before invoking any connection, model-test or rewrite command, use either an independent OS account/VM credential service or a development test harness that explicitly mocks credentials and inference. Otherwise a stored key can be reused and billed before any setup prompt appears. Do not inspect an existing key to establish isolation. Separate approval is still required for billable requests.
 
 1. Open the isolated feature checkout in VS Code. Check `git branch --show-current` and `git status`; do not use `main`. Follow the repository's dependency policy. A shared `node_modules` symlink is read-only: do not install into it.
-2. Run `npm run test:deterministic` (compiles, lints and runs the headless workflow, connection, review, editorial, request-contract and SDK-privacy checks). No provider calls occur in these tests. See [evaluation/README.md](evaluation/README.md) for editorial coverage. For the complete editor suite, coordinate a single GUI run and record the editor version, actual test count, exit code and any post-test cleanup error separately.
+2. Run `npm run test:deterministic` (compiles, lints and runs the headless workflow, connection, review, editorial, request-contract and request-privacy checks). No provider calls occur in these tests. See [evaluation/README.md](evaluation/README.md) for editorial coverage. For the complete editor suite, coordinate a single GUI run and record the editor version, actual test count, exit code and any post-test cleanup error separately.
 3. Run `npm run bundle` in this checkout. The extension entry point is `dist/extension.js`; compiling TypeScript alone is not the development-host runtime bundle.
 4. Use a temporary launch configuration in this checkout, or start VS Code from a terminal with separate directories. For example on a machine with the `code` CLI:
 
@@ -91,7 +91,7 @@ Also test editor reload during key entry, Get Key browser-open failure, a mistyp
 
 ## Screenshots
 
-Refresh screenshots only after final review controls are wired. Capture a synthetic README rewrite, a partial selection, current explanations and preference choices. Check every image for account details, keys, callbacks, filenames revealing private work and notifications. Do not reuse an old screenshot as evidence of a new UI. **Updated screenshots: pending.**
+Refresh screenshots only after final review controls are wired. Capture a synthetic README rewrite, a partial selection, current explanations and preference choices. Check every image for account details, keys, callbacks, filenames revealing private work and notifications. Do not reuse an old screenshot as evidence of a new UI. The README screenshot, `images/deslop-review.png`, shows the real review with synthetic text and a mocked provider.
 
 ## Volunteer study: preparation, not completed research
 
