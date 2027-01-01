@@ -67,7 +67,7 @@ Open Settings and search for `deslop`.
 | Setting | Default | Purpose |
 |---|---|---|
 | `deslop.provider` | `openrouter` | OpenRouter or Venice. |
-| `deslop.model` | Provider-specific | Unset: `openai/gpt-6-luna` on OpenRouter; `openai-gpt-6-luna` on Venice. Explicit overrides win. |
+| `deslop.model` | Provider-specific | Unset: `openai/gpt-6.1-terra` on OpenRouter; `openai-gpt-61-terra` on Venice. Explicit overrides win. |
 | `deslop.defaultDocumentType` | `null` | Set a type; otherwise infer from context or ask. |
 | `deslop.rememberDocumentType` | `false` | Reuse the last picked type when no default or recognised context applies. |
 | `deslop.preservePunctuationStyle` | `false` | Ask the model to retain punctuation style. |

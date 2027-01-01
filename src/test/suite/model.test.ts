@@ -2,8 +2,8 @@ import * as assert from 'assert';
 import * as vscode from 'vscode';
 import { resolveModel } from '../../api/providers';
 
-const OPENROUTER_MODEL = 'openai/gpt-6-luna';
-const VENICE_MODEL = 'openai-gpt-6-luna';
+const OPENROUTER_MODEL = 'openai/gpt-6.1-terra';
+const VENICE_MODEL = 'openai-gpt-61-terra';
 const OVERRIDE_SCOPES = [
   'globalValue',
   'workspaceValue',
@@ -23,7 +23,7 @@ function fakeConfig(setting?: ModelSetting, effectiveModel = OPENROUTER_MODEL): 
 }
 
 suite('resolveModel', () => {
-  test('uses GPT-6 Luna on OpenRouter when no model override exists', () => {
+  test('uses GPT-6.1 Terra on OpenRouter when no model override exists', () => {
     const cfg = fakeConfig({ defaultValue: OPENROUTER_MODEL });
     assert.strictEqual(resolveModel(cfg, OPENROUTER_MODEL), OPENROUTER_MODEL);
   });

@@ -263,8 +263,8 @@
         },
         "deslop.model": {
           "type": "string",
-          "default": "openai/gpt-6-luna",
-          "description": "Model ID for the selected provider. When unset, uses openai/gpt-6-luna on OpenRouter or openai-gpt-6-luna on Venice. Explicit model settings take precedence."
+          "default": "openai/gpt-6.1-terra",
+          "description": "Model ID for the selected provider. When unset, uses openai/gpt-6.1-terra on OpenRouter or openai-gpt-61-terra on Venice. Explicit model settings take precedence."
         },
         "deslop.defaultDocumentType": {
           "type": [

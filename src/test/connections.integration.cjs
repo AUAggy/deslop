@@ -202,7 +202,7 @@ async function main() {
       picked.push('Test Model (may cost a little)'); warnings.push('Run Test');
       await onboarding.manageConnection(secrets, 'openrouter');
       await onboarding.manageConnection(secrets, 'openrouter');
-      assert.match(lastTitle, /openai\/gpt-6-luna replied at/);
+      assert.match(lastTitle, /openai\/gpt-6\.1-terra replied at/);
       modelOverride = 'new-model';
       await onboarding.manageConnection(secrets, 'openrouter');
       assert.match(lastTitle, /not tested/);

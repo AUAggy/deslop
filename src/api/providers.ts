@@ -12,8 +12,8 @@ export const MAX_CHARS = 4000 * 4; // ~4000 tokens at ~4 chars/token
 export const HUMANIZE_TIMEOUT_MS = 90000;
 
 const DEFAULT_MODELS: Record<Provider, string> = {
-  openrouter: 'openai/gpt-6-luna',
-  venice: 'openai-gpt-6-luna',
+  openrouter: 'openai/gpt-6.1-terra',
+  venice: 'openai-gpt-61-terra',
 };
 
 export function activeProvider(): Provider {

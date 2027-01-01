@@ -25,14 +25,14 @@ The editorial TypeScript suite is `src/test/suite/editorial.test.ts`. Coordinate
 Do not run this procedure without the account owner's approval. Every selected passage makes one provider completion request; a complete matrix can make hundreds. Cancellation or a failed response may still incur charges. The runner disables automatic retries and stops after a request/response failure.
 
 1. Compile the exact checkout being evaluated. Record its commit ID with the results. The runner loads local compiled system prompt, modifiers, preference instructions and integrity checks, not the installed extension.
-2. Choose a provider and explicit model ID. The current configured defaults are `openai/gpt-6-luna` for OpenRouter and `openai-gpt-6-luna` for Venice. These are configuration values, not a verified promise of current access. Confirm model availability and prices in your account before authorising a run.
+2. Choose a provider and explicit model ID. The current configured defaults are `openai/gpt-6.1-terra` for OpenRouter and `openai-gpt-61-terra` for Venice. These are configuration values, not a verified promise of current access. Confirm model availability and prices in your account before authorising a run.
 3. Explicitly populate the dedicated `DESLOP_EVALUATION_API_KEY` environment variable with a disposable test credential using a secret manager or private hidden-input process. Never put a literal key in command arguments, shell history, files, notes or screenshots. The runner reads this variable only when explicitly named with `--key-env`, after both usage acknowledgements; it refuses other variable names. It never consults `OPENAI_API_KEY`, settings, SecretStorage or your installed extension's credentials. Unset the evaluation variable and revoke the disposable key afterwards.
 4. Choose a new result filename outside the repository. Results deliberately persist synthetic outputs for evaluation; this differs from the extension's in-memory review. Do not substitute private prose.
 5. Start with one case and an explicit usage acknowledgement:
 
 ```sh
 node evaluation/run.cjs --live --acknowledge-charges \
-  --provider openrouter --model openai/gpt-6-luna \
+  --provider openrouter --model openai/gpt-6.1-terra \
   --key-env DESLOP_EVALUATION_API_KEY \
   --output /absolute/private/deslop-one-case.jsonl \
   --prompt deslop --preferences off --case clean-readme

@@ -2,6 +2,7 @@
 
 ## v0.3.0 -- unreleased
 
+- **The default model is now GPT-6.1 Terra, which costs more.** At January 2027 list prices it is about ten times the price of GPT-6 Luna: roughly one US cent for a typical rewrite instead of a tenth of a cent. If you set `deslop.model`, nothing changes. To keep the old model, set it to `openai/gpt-6-luna` on OpenRouter or `openai-gpt-6-luna` on Venice.
 - **The review is easier to read.** The main actions are now icons at the top of the review instead of text buttons repeated in the status bar, which shows how many changes are selected. The list of changes puts the new text first.
 - **Messages and command names are shorter.** The main command is now "Rewrite Selection", "Configure Editorial Preferences" is "Writing Preferences", and "Disconnect Provider" is "Remove API Key". Keyboard shortcuts and command IDs are unchanged.
 - **Requests share less about your computer.** The bundled OpenAI library sent your operating system, processor type and Node version to your provider. DeSlop no longer uses it, and its own code is less than half the size.
