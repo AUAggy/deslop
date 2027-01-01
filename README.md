@@ -10,13 +10,15 @@
   <a href="https://github.com/AUAggy/deslop/releases">Download VSIX</a>
 </p>
 
-Remove AI filler from Markdown, READMEs, comments, commit messages and articles without leaving your editor. DeSlop rewrites your selection, shows a native diff, and applies only the changes you choose.
+AI drafts arrive padded: wordy openers, repeated claims, stock phrases. Cutting them by hand is slow. DeSlop rewrites the text you select, shows you the diff, and applies only the edits you keep.
+
+It works on Markdown, READMEs, comments, docstrings, commit messages and articles, without leaving your editor.
 
 ![DeSlop review in VS Code: original text on the left, rewrite on the right, with two of three changes selected](images/deslop-review.png)
 
-*The review screen with a sample README. The middle change is left out, so that paragraph keeps its original text.*
+*A sample README under review. The middle change is left out, so that paragraph keeps its original text.*
 
-Use your own **OpenRouter or Venice API key** and choose your model. There is no DeSlop account; your provider bills you for usage.
+Bring your own **OpenRouter or Venice API key** and choose your model. Your text goes straight to your provider, which bills you for usage. You need no DeSlop account.
 
 <p align="center">
   <a href="#getting-started">Get started</a> ·
@@ -27,7 +29,11 @@ Use your own **OpenRouter or Venice API key** and choose your model. There is no
 
 ## Cut the filler, keep the point
 
-DeSlop targets padded lead-ins, repeated claims, hype and canned phrasing. It asks the model to keep technical terms such as “robust estimator”, useful qualifications and deliberate voice. Code blocks, inline code and frontmatter are checked after every rewrite.
+> **Before:** It is worth noting that Parcelnote provides users with the ability to search release notes in a local folder.
+>
+> **After:** Parcelnote searches release notes in a local folder.
+
+DeSlop asks the model to keep technical terms such as “robust estimator”, useful qualifications and deliberate voice. After every rewrite, it checks that code blocks, inline code and frontmatter are intact.
 
 ## Getting started
 
@@ -58,7 +64,7 @@ Closing the review discards the rewrite.
 
 **DeSlop: Writing Preferences** can ask the model to keep your punctuation style, or your paragraphs and lists. Both are off by default.
 
-If your text changes while a rewrite is in progress, DeSlop will not overwrite it. You can still copy the rewrite, until you reload the editor.
+If you edit the text while a rewrite is in progress, DeSlop keeps your version. You can copy the rewrite until you reload the editor.
 
 ## Settings
 
@@ -67,32 +73,36 @@ Open Settings and search for `deslop`.
 | Setting | Default | Purpose |
 |---|---|---|
 | `deslop.provider` | `openrouter` | OpenRouter or Venice. |
-| `deslop.model` | Provider-specific | Unset: `openai/gpt-6.1-terra` on OpenRouter; `openai-gpt-61-terra` on Venice. Explicit overrides win. |
-| `deslop.defaultDocumentType` | `null` | Set a type; otherwise infer from context or ask. |
-| `deslop.rememberDocumentType` | `false` | Reuse the last picked type when no default or recognised context applies. |
-| `deslop.preservePunctuationStyle` | `false` | Ask the model to retain punctuation style. |
-| `deslop.preserveParagraphListStructure` | `false` | Ask it to retain paragraph and list organisation. |
-| `deslop.showChangeLog` | `false` | Open explanations after application. Explicit existing user choices are respected. |
-| `deslop.autoAccept` | `false` | Skip review and apply the full rewrite. Keep off for partial acceptance. |
+| `deslop.model` | Provider-specific | The model to use. Defaults to `openai/gpt-6.1-terra` on OpenRouter and `openai-gpt-61-terra` on Venice. |
+| `deslop.defaultDocumentType` | `null` | Always use this type. When unset, DeSlop recognises the document or asks. |
+| `deslop.rememberDocumentType` | `false` | Reuse your last choice when DeSlop does not recognise the document. |
+| `deslop.preservePunctuationStyle` | `false` | Ask the model to keep your punctuation style. |
+| `deslop.preserveParagraphListStructure` | `false` | Ask the model to keep your paragraphs and lists. |
+| `deslop.showChangeLog` | `false` | Open the model's explanations after applying a rewrite. |
+| `deslop.autoAccept` | `false` | Apply the full rewrite without review. |
 
-Review bypass, automatic explanations, editorial preferences and remembered type use user-level choices; workspace overrides cannot enable them. Without automatic reuse, the last document-type choice only reorders the picker.
+The last five settings are read from your user settings only, so a project you open cannot turn them on.
 
 ## Privacy and costs
 
-Selected text, editing instructions and enabled preferences go over HTTPS directly to your selected provider. There is no DeSlop server. Your provider's policies apply, and so do those of the model service behind it; do not send text you would not share with them. Requests to OpenRouter also include DeSlop's name and repository address.
+DeSlop sends your selected text and its editing instructions over HTTPS directly to your provider. There is no DeSlop server. The policies of your provider and the model service behind it apply, so do not send text you would not share with them. Requests to OpenRouter also include DeSlop's name and repository address.
 
-API keys use your editor's **SecretStorage**, not `settings.json`. DeSlop adds no telemetry and keeps pending reviews in memory rather than maintaining a writing history. Editor storage and clipboard behaviour are separate.
+API keys use your editor's **SecretStorage**, not `settings.json`. DeSlop collects no telemetry and keeps no history; a pending review lives in memory.
 
-You pay your provider for inference. Testing a key is free; testing a model sends a short message, after a warning. You may be charged for a request you cancel.
+You pay your provider for each rewrite, and may be charged for one you cancel. Testing a model sends a short message, after a warning; testing a key runs no model.
 
 ## Limits
 
-- Prose selections only, up to **16,000 characters** (roughly 3,000 words). One active operation per extension host.
+- Prose selections only, up to **16,000 characters** (roughly 3,000 words). One rewrite at a time.
 - Protected-content checks cover backtick and tilde code fences, inline code and YAML/TOML frontmatter. A changed or removed link triggers a warning. Checks do not verify facts or prove that meaning is preserved. Read numbers, identifiers, conditions and negation before applying, especially when you leave some changes out.
 - Results depend on your model and text. DeSlop cannot supply missing evidence, the model's explanations may be incomplete, and writing preferences are requests, not guarantees.
-- DeSlop edits for readers. It makes no AI-detector-evasion or “undetectable text” promise.
+- DeSlop edits for readers. It makes no promise about AI detectors.
 
-For detailed grouping limits, editor compatibility and development checks, see [Testing](TESTING.md). The [editorial evaluation guide](evaluation/README.md) explains the corpus and review criteria; it is not a published quality benchmark.
+## Try it
+
+[Install DeSlop](https://marketplace.visualstudio.com/items?itemName=AUAggy.deslop), select the most padded paragraph in your README, and press **Shift+Alt+D**.
+
+Developers: see [Testing](TESTING.md) and the [editorial evaluation guide](evaluation/README.md).
 
 ## License
 

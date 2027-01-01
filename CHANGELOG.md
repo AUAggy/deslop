@@ -2,22 +2,16 @@
 
 ## v0.3.0 -- unreleased
 
-- **The default model is now GPT-6.1 Terra, which costs more.** At January 2027 list prices it is about ten times the price of GPT-6 Luna: roughly one US cent for a typical rewrite instead of a tenth of a cent. If you set `deslop.model`, nothing changes. To keep the old model, set it to `openai/gpt-6-luna` on OpenRouter or `openai-gpt-6-luna` on Venice.
-- **The review is easier to read.** The main actions are now icons at the top of the review instead of text buttons repeated in the status bar, which shows how many changes are selected. The list of changes puts the new text first.
-- **Messages and command names are shorter.** The main command is now "Rewrite Selection", "Configure Editorial Preferences" is "Writing Preferences", and "Disconnect Provider" is "Remove API Key". Keyboard shortcuts and command IDs are unchanged.
-- **Requests share less about your computer.** The bundled OpenAI library sent your operating system, processor type and Node version to your provider. DeSlop no longer uses it, and its own code is less than half the size.
-- **The README shows the real review screen** and says that requests to OpenRouter identify DeSlop.
-
-## v0.2.1 -- unreleased
-
-- **Commit messages can be rewritten.** Text in Git commit editors was rejected as code. The same fix covers `README.rst`, `README.mdown`, `README.mkd`, and any `.rst`, `.adoc` or `.mdx` file.
-- **Windows line endings no longer block rewrites.** A reply with different line endings could look like a changed code fence, or fill the review with line-ending edits. Replies now use your document's line endings, and keep the line break at the end of your selection.
-- **More code fences are protected.** Tilde fences and indented fences, such as those inside lists, are now checked. If a rewrite changes or removes a link, DeSlop warns you.
-- **Blocked rewrites say why.** The message names the protected content that changed, and you can copy the result. It still cannot be applied.
-- **Cleanup leaves legitimate characters alone.** Joined emoji, joiners in scripts such as Persian and Hindi, minus signs, primes and ideographic spaces are no longer altered.
-- **A missing model offers Change Model.** Previously the error did not point to the model. Change Model also opens the setting when no rewrite is in progress.
+- **The default model is now GPT-6.1 Terra, which costs more.** At January 2027 list prices, a typical rewrite costs roughly one US cent, up from a tenth of a cent with GPT-6 Luna. If you set `deslop.model`, nothing changes. To keep Luna, set it to `openai/gpt-6-luna` on OpenRouter or `openai-gpt-6-luna` on Venice.
+- **Commit messages can be rewritten.** DeSlop used to reject them as code. It now also accepts `README.rst`, `README.mdown`, `README.mkd`, and any `.rst`, `.adoc` or `.mdx` file.
+- **Windows line endings no longer block a rewrite.** A reply with different line endings could look like a changed code block. Rewrites now keep your line endings, including those at the end of your selection.
+- **The review is easier to read.** Its main actions are icons at the top, and the status bar shows how many changes are selected. The list of changes puts the new text first.
 - **Escape no longer discards a review.** Use the Discard button or close the review.
-- **The Command Palette hides commands that cannot run.** Review and recovery commands appear only when they apply.
+- **Commands have shorter names.** "DeSlop Selection" is now "Rewrite Selection", "Configure Editorial Preferences" is "Writing Preferences", and "Disconnect Provider" is "Remove API Key". The other shortcuts still work. Commands that cannot run are hidden from the Command Palette.
+- **More code blocks are protected.** DeSlop now checks `~~~` blocks and indented blocks, such as those in lists. It warns you if a rewrite changes or removes a link.
+- **Errors tell you what to do.** A blocked rewrite names the protected content that changed and lets you copy the result. An unavailable model offers Change Model.
+- **Cleanup keeps characters that carry meaning.** Joined emoji, joiners in scripts such as Persian and Hindi, minus signs, primes and ideographic spaces are left alone.
+- **Your provider learns less about your computer.** The OpenAI library sent it your operating system, processor type and Node version. DeSlop no longer uses that library.
 
 ## v0.2.0 -- 2026-11-07
 
