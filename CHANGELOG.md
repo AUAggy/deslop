@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.3.0 -- unreleased
+## v0.3.0 -- 2027-01-02
 
 - **The default model is now GPT-6.1 Terra, which costs more.** At January 2027 list prices, a typical rewrite costs roughly one US cent, up from a tenth of a cent with GPT-6 Luna. If you set `deslop.model`, nothing changes. To keep Luna, set it to `openai/gpt-6-luna` on OpenRouter or `openai-gpt-6-luna` on Venice.
 - **Commit messages can be rewritten.** DeSlop used to reject them as code. It now also accepts `README.rst`, `README.mdown`, `README.mkd`, and any `.rst`, `.adoc` or `.mdx` file.
