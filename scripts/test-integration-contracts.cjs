@@ -8,21 +8,16 @@ const originalLoad = Module._load;
 const root = path.resolve(__dirname, '..');
 const manifest = require('../package.json');
 const corpus = require('../evaluation/corpus.cjs');
-let requests = [], clients = [], records = [], rewritten;
-class MockOpenAI {
-  constructor(options) {
-    clients.push(options);
-    this.chat = { completions: { create: async (body, options) => {
-      requests.push({ body, options });
-      return { choices: [{ message: { content: JSON.stringify({ rewritten, changes: [null, { pattern: 'preference conflict', action: 'Synthetic explanation.' }] }) } }] };
-    } } };
-  }
-}
+let requests = [], records = [], rewritten;
+global.fetch = async (url, { signal, ...init }) => {
+  assert.ok(signal instanceof AbortSignal, 'every request has a timeout');
+  requests.push({ url, ...init });
+  return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ rewritten, changes: [null, { pattern: 'preference conflict', action: 'Synthetic explanation.' }] }) } }] }));
+};
 const vscode = { workspace: { getConfiguration: () => ({ get: (_, fallback) => fallback, inspect: () => undefined }) } };
 const normalize = value => JSON.parse(JSON.stringify(value));
 Module._load = function(id, ...args) {
   if (id === 'vscode') return vscode;
-  if (id === 'openai') return MockOpenAI;
   return originalLoad.call(this, id, ...args);
 };
 async function main() {
@@ -38,7 +33,7 @@ async function main() {
     require: id => id === 'node:fs' ? {
       openSync: (_, flags, mode) => { assert.equal(flags, 'wx'); assert.equal(mode, 0o600); return 1; },
       writeSync: (_, line) => records.push(JSON.parse(line)), closeSync() {},
-    } : id === 'openai' ? { default: MockOpenAI } : runnerRequire(id),
+    } : runnerRequire(id),
   };
   vm.runInNewContext(fs.readFileSync(runnerFile, 'utf8'), sandbox, { filename: runnerFile });
   let count = 0;
@@ -46,7 +41,7 @@ async function main() {
     const item = corpus.cases.find(entry => entry.documentType === documentType);
     assert.ok(item);
     for (const preferencesName of ['off', 'punctuation', 'structure', 'both']) {
-      requests = []; clients = []; records = [];
+      requests = []; records = [];
       rewritten = item.source + '\nSynthetic' + String.fromCodePoint(0x200b) + ' note.';
       const preferences = { preservePunctuationStyle: ['punctuation', 'both'].includes(preferencesName), preserveParagraphListStructure: ['structure', 'both'].includes(preferencesName) };
       const result = await api.callHumanize('synthetic-evaluation-only', item.source, documentType, {
@@ -55,11 +50,10 @@ async function main() {
       await runnerModule.exports.main(['--live', '--acknowledge-charges', '--provider', provider, '--model', 'synthetic-model',
         '--key-env', 'DESLOP_EVALUATION_API_KEY', '--output', '/synthetic/no-file-created.jsonl', '--prompt', 'deslop', '--preferences', preferencesName, '--case', item.id]);
       assert.deepEqual(normalize(requests[0]), normalize(requests[1]));
-      assert.deepEqual(normalize(clients[0]), normalize(clients[1]));
+      assert.equal(requests.length, 2);
       assert.equal(records[0].validatedOutput, result.rewritten);
       assert.equal(records[0].modelExplanations.length, 1);
       assert.equal(records[0].cleanup.invisibleCount, 1);
-      assert.equal(clients[0].logLevel, 'off');
       if (preferencesName === 'off') assert.equal(buildPreferenceInstructions(preferences), '');
       count++;
     }
@@ -106,8 +100,8 @@ async function main() {
     assert.equal(config.default, false); assert.equal(config.scope, 'application');
   }
   for (const menu of manifest.contributes.menus['editor/title']) assert.equal(menu.when, 'deslop.reviewActive');
-  assert.ok(!manifest.activationEvents.includes('onUri'), 'no URI activation event');
-  assert.ok(manifest.activationEvents.every(event => event.startsWith('onCommand:deslop.')), 'only deslop command activation events');
+  assert.equal(manifest.activationEvents, undefined, 'contributed commands activate the extension by themselves');
+  assert.equal(manifest.dependencies, undefined, 'no runtime dependencies');
   for (const file of ['src/extension.ts', 'src/commands/onboarding.ts', 'src/api/errors.ts']) {
     const text = fs.readFileSync(path.join(root, file), 'utf8');
     assert.doesNotMatch(text, /registerUriHandler|asExternalUri|connectOpenRouter|PkceSession|openRouterAuthFailureMessage/);

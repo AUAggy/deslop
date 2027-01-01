@@ -43,16 +43,13 @@ async function main(args) {
   const { MODIFIERS } = require('../out/prompts/modifiers.js');
   const { buildPreferenceInstructions } = require('../out/editorial/preferences.js');
   const { matchLineEndings, verifyProtectedRegions, stripInvisible } = require('../out/util/postCheck.js');
-  const OpenAI = require('openai').default;
+  const { callProvider } = require('../out/api/client.js');
   const provider = options['--provider'];
   const model = options['--model'];
   const preferences = {
     preservePunctuationStyle: ['punctuation', 'both'].includes(options['--preferences']),
     preserveParagraphListStructure: ['structure', 'both'].includes(options['--preferences']),
   };
-  const client = new OpenAI({ apiKey, baseURL: provider === 'venice' ? 'https://api.venice.ai/api/v1' : 'https://openrouter.ai/api/v1',
-    defaultHeaders: provider === 'openrouter' ? { 'HTTP-Referer': 'https://github.com/AUAggy/deslop', 'X-Title': 'DeSlop' } : {},
-    maxRetries: 0, logLevel: 'off' });
   // Exclusive creation prevents accidental overwrites. Results are explicit evaluation artifacts.
   const fd = fs.openSync(outputPath, 'wx', 0o600);
   try {
@@ -71,10 +68,10 @@ async function main(args) {
       };
       const start = performance.now();
       try {
-        const response = await client.chat.completions.create({
+        const response = await callProvider(provider, apiKey, '/chat/completions', { body: {
           model, response_format: { type: 'json_object' },
           messages: [{ role: 'system', content: system }, { role: 'user', content: `<source_text>\n${item.source}\n</source_text>` }],
-        }, { timeout: 90000 });
+        }, timeoutMs: 90000 });
         record.usage = response.usage ?? null;
         const parsed = JSON.parse(response.choices[0]?.message?.content ?? 'null');
         if (!parsed || typeof parsed.rewritten !== 'string' || !Array.isArray(parsed.changes)) { throw new Error('Invalid shape'); }

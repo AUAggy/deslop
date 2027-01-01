@@ -1,4 +1,4 @@
-import OpenAI from 'openai';
+import { callProvider, type Provider } from './client';
 import { ProviderError, classifyProviderError } from './errors';
 import * as vscode from 'vscode';
 import { SYSTEM_PROMPT } from '../prompts/system';
@@ -6,26 +6,15 @@ import { MODIFIERS } from '../prompts/modifiers';
 import { matchLineEndings, verifyProtectedRegions, stripInvisible } from '../util/postCheck';
 import type { DocumentType, HumanizeResponse } from '../types';
 
+export type { Provider };
+
 export const MAX_CHARS = 4000 * 4; // ~4000 tokens at ~4 chars/token
 export const HUMANIZE_TIMEOUT_MS = 90000;
 
-const PROVIDER_CONFIG = {
-  openrouter: {
-    baseURL: 'https://openrouter.ai/api/v1',
-    defaultModel: 'openai/gpt-6-luna',
-    defaultHeaders: {
-      'HTTP-Referer': 'https://github.com/AUAggy/deslop',
-      'X-Title': 'DeSlop',
-    },
-  },
-  venice: {
-    baseURL: 'https://api.venice.ai/api/v1',
-    defaultModel: 'openai-gpt-6-luna',
-    defaultHeaders: {},
-  },
-} as const;
-
-export type Provider = keyof typeof PROVIDER_CONFIG;
+const DEFAULT_MODELS: Record<Provider, string> = {
+  openrouter: 'openai/gpt-6-luna',
+  venice: 'openai-gpt-6-luna',
+};
 
 export function activeProvider(): Provider {
   return vscode.workspace.getConfiguration('deslop').get<string>('provider', 'openrouter') === 'venice' ? 'venice' : 'openrouter';
@@ -38,7 +27,7 @@ export interface RequestOptions {
   readonly preferenceInstructions?: string;
 }
 export function captureRequestOptions(provider: Provider = activeProvider()): RequestOptions {
-  return { provider, model: resolveModel(vscode.workspace.getConfiguration('deslop'), PROVIDER_CONFIG[provider].defaultModel) };
+  return { provider, model: resolveModel(vscode.workspace.getConfiguration('deslop'), DEFAULT_MODELS[provider]) };
 }
 
 export function resolveModel(cfg: vscode.WorkspaceConfiguration, defaultModel: string): string {
@@ -65,36 +54,24 @@ export async function callHumanize(
   options: RequestOptions = captureRequestOptions()
 ): Promise<HumanizeResponse> {
   try {
-  const provider = PROVIDER_CONFIG[options.provider];
-  const model = options.model;
   if (options.signal?.aborted) { throw new ProviderError('cancelled'); }
-
-  const client = new OpenAI({
-    apiKey,
-    baseURL: provider.baseURL,
-    defaultHeaders: provider.defaultHeaders,
-    maxRetries: 0,
-    logLevel: 'off', // Never inherit OPENAI_LOG: request bodies and keys are private.
-  });
 
   const instructions = options.preferenceInstructions ?? '';
   if (instructions.length > 2000) { throw new ProviderError('malformed'); }
   const systemPrompt = `${SYSTEM_PROMPT}\n\n${MODIFIERS[docType]}` + (instructions ? `\n\n${instructions}` : '');
 
-  const response = await client.chat.completions.create(
-    {
-      model,
+  const response = await callProvider(options.provider, apiKey, '/chat/completions', {
+    body: {
+      model: options.model,
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: systemPrompt },
-        {
-          role: 'user',
-          content: `<source_text>\n${text}\n</source_text>`,
-        },
+        { role: 'user', content: `<source_text>\n${text}\n</source_text>` },
       ],
     },
-    { timeout: HUMANIZE_TIMEOUT_MS, signal: options.signal }
-  );
+    timeoutMs: HUMANIZE_TIMEOUT_MS,
+    signal: options.signal,
+  });
 
   const raw = completionText(response);
   if (!raw) {
@@ -168,11 +145,10 @@ function completionText(response: unknown): string {
 }
 
 export async function verifyAuthentication(apiKey: string, provider: Provider, signal?: AbortSignal): Promise<void> {
-  const client = new OpenAI({ apiKey, baseURL: PROVIDER_CONFIG[provider].baseURL, maxRetries: 0, logLevel: 'off' });
   try {
     // These authenticated metadata endpoints make no completion request.
-    const response = await client.get<{ data?: unknown }>(provider === 'openrouter' ? '/key' : '/api_keys/rate_limits', { timeout: 10000, signal });
-    if (!response || !response.data || typeof response.data !== 'object') { throw new ProviderError('malformed'); }
+    const response = await callProvider(provider, apiKey, provider === 'openrouter' ? '/key' : '/api_keys/rate_limits', { timeoutMs: 10000, signal }) as { data?: unknown } | null;
+    if (!response?.data || typeof response.data !== 'object') { throw new ProviderError('malformed'); }
   } catch (error) {
     const failure = classifyProviderError(error);
     // No model is involved here, so a 404 says nothing about one.
@@ -181,15 +157,11 @@ export async function verifyAuthentication(apiKey: string, provider: Provider, s
 }
 
 export async function testModelReadiness(apiKey: string, options: RequestOptions): Promise<void> {
-  const client = new OpenAI({ apiKey, baseURL: PROVIDER_CONFIG[options.provider].baseURL, maxRetries: 0, logLevel: 'off' });
   try {
-    const response = await client.chat.completions.create({ model: options.model, max_tokens: 16, messages: [{ role: 'user', content: 'Reply OK.' }] }, { timeout: 10000, signal: options.signal });
+    const response = await callProvider(options.provider, apiKey, '/chat/completions', {
+      body: { model: options.model, max_tokens: 16, messages: [{ role: 'user', content: 'Reply OK.' }] },
+      timeoutMs: 10000, signal: options.signal,
+    });
     completionText(response);
   } catch (error) { throw classifyProviderError(error); }
-}
-
-/** Compatibility wrapper; new UI uses verifyAuthentication for precise failures. */
-export async function validateApiKey(apiKey: string, provider: Provider = activeProvider()): Promise<'valid' | 'invalid' | 'network-error'> {
-  try { await verifyAuthentication(apiKey, provider); return 'valid'; }
-  catch (error) { return classifyProviderError(error).category === 'authentication' ? 'invalid' : 'network-error'; }
 }

@@ -11,4 +11,3 @@ updates:
       - dependency-name: "@types/vscode"
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
-      - dependency-name: "openai"

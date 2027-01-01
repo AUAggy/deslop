@@ -32,21 +32,21 @@ const fakeVscode = {
     withProgress: async (_opts, fn) => fn({}, { isCancellationRequested: false, onCancellationRequested: fn => { cancelled = fn; return disposable(); } }),
   },
 };
-class FakeOpenAI {
-  constructor(options) {
-    assert.equal(options.maxRetries, 0);
-    assert.equal(options.logLevel, 'off');
-    this.options = options;
-    this.chat = { completions: { create: async (body, options) => {
-      completions.push({ body, options, client: this.options });
-      return createImpl ? createImpl(body, options) : { choices: [{ message: { content: '{"rewritten":"Clear text.","changes":[]}' } }] };
-    } } };
+// The fakes return a body, or throw { status } for an HTTP error.
+global.fetch = async (url, init) => {
+  const call = { url: String(url), signal: init.signal, headers: init.headers, body: init.body && JSON.parse(init.body) };
+  (init.method === 'GET' ? gets : completions).push(call);
+  try {
+    const body = init.method === 'GET'
+      ? getImpl ? await getImpl(call) : { data: {} }
+      : createImpl ? await createImpl(call) : { choices: [{ message: { content: '{"rewritten":"Clear text.","changes":[]}' } }] };
+    return new Response(JSON.stringify(body));
+  } catch (error) {
+    return new Response(JSON.stringify({ error: { code: error.status, message: error.message } }), { status: error.status });
   }
-  async get(path, options) { gets.push({ path, options, client: this.options }); return getImpl ? getImpl(path, options) : { data: {} }; }
-}
+};
 Module._load = function(id, ...args) {
   if (id === 'vscode') return fakeVscode;
-  if (id === 'openai') return FakeOpenAI;
   return originalLoad.call(this, id, ...args);
 };
 const onboarding = require('../../out/commands/onboarding');
@@ -82,13 +82,13 @@ async function main() {
   await check('provider drift during replacement is captured', async () => {
     inputs.push('synthetic-candidate'); getImpl = async () => { active = 'venice'; return { data: {} }; };
     await onboarding.promptAndSaveKey(secrets, 'openrouter');
-    assert.equal(gets[0].path, '/key'); assert.equal(stores.get('deslop.openrouterApiKey'), 'synthetic-candidate'); assert.equal(stores.get('deslop.veniceApiKey'), 'old-venice');
+    assert.equal(gets[0].url, 'https://openrouter.ai/api/v1/key'); assert.equal(stores.get('deslop.openrouterApiKey'), 'synthetic-candidate'); assert.equal(stores.get('deslop.veniceApiKey'), 'old-venice');
     assert.equal(completions.length, 0);
   });
   await check('replacement storage failure is not returned as success', async () => {
     inputs.push('synthetic-candidate'); storeImpl = async () => { throw new Error('synthetic storage failure'); };
     assert.equal(await onboarding.promptAndSaveKey(secrets, 'venice'), undefined);
-    assert.equal(gets[0].path, '/api_keys/rate_limits'); assert.equal(stores.get('deslop.veniceApiKey'), 'old-venice');
+    assert.equal(gets[0].url, 'https://api.venice.ai/api/v1/api_keys/rate_limits'); assert.equal(stores.get('deslop.veniceApiKey'), 'old-venice');
   });
   await check('disconnect requires confirmation and removes only captured provider', async () => {
     await onboarding.disconnectProvider(secrets, 'venice'); assert.equal(stores.size, 2);
@@ -145,7 +145,7 @@ async function main() {
   await check('inference captures provider/model/signal and bounded preferences', async () => {
     active = 'venice'; const controller = new AbortController();
     await api.callHumanize('synthetic', 'Clear text.', 'README', { provider: 'openrouter', model: 'captured-model', signal: controller.signal, preferenceInstructions: 'Preserve paragraph and list organisation where possible; meaning takes priority.' });
-    assert.equal(completions[0].client.baseURL, 'https://openrouter.ai/api/v1'); assert.equal(completions[0].body.model, 'captured-model'); assert.equal(completions[0].options.signal, controller.signal);
+    assert.equal(completions[0].url, 'https://openrouter.ai/api/v1/chat/completions'); assert.equal(completions[0].body.model, 'captured-model'); assert.equal(completions[0].signal.aborted, false); controller.abort(); assert.equal(completions[0].signal.aborted, true);
     assert.match(completions[0].body.messages[0].content, /Preserve paragraph/);
   });
   await check('disabled preferences preserve the original system prompt exactly', async () => {

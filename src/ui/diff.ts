@@ -87,13 +87,6 @@ export async function returnToReview(): Promise<void> {
 export function cancelReview(): void { active?.finish({ kind: 'discard' }); }
 export function disposeReview(): void { cancelReview(); }
 
-/** Legacy whole-rewrite adapter. New workflow MUST consume showReview's text. */
-export async function showDiffAndPrompt(original: string, rewritten: string): Promise<boolean> {
-  const result = await showReview({ original, rewritten });
-  // Never claim partial text was accepted to a caller that can only apply full text.
-  return result.kind === 'apply' && result.text === rewritten;
-}
-
 class ReviewSession {
   readonly id = crypto.randomBytes(16).toString('hex');
   readonly originalUri = vscode.Uri.parse(`${scheme}:/${this.id}/original-read-only.txt`);

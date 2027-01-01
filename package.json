@@ -27,11 +27,6 @@
     "color": "#1e1e2e",
     "theme": "dark"
   },
-  "activationEvents": [
-    "onCommand:deslop.humanizeSelection",
-    "onCommand:deslop.resetApiKey",
-    "onCommand:deslop.showChanges"
-  ],
   "main": "./dist/extension",
   "contributes": {
     "commands": [
@@ -326,9 +321,9 @@
     "test:review": "node node_modules/mocha/bin/mocha.js --ui tdd out/test/suite/reviewPatch.test.js out/test/suite/reviewUi.test.js out/test/suite/textIntegrity.test.js",
     "test:editorial": "node --test evaluation/assets.test.cjs evaluation/editorial.test.cjs",
     "test:contracts": "node scripts/test-integration-contracts.cjs",
-    "test:sdk-privacy": "node scripts/test-sdk-privacy.cjs",
-    "test:deterministic": "npm run compile && npm run lint && npm run test:workflow && npm run test:connections && npm run test:review && npm run test:editorial && npm run test:contracts && npm run test:sdk-privacy",
-    "posttest": "sh scripts/unregister-vscode-test.sh"
+    "test:deterministic": "npm run compile && npm run lint && npm run test:workflow && npm run test:connections && npm run test:review && npm run test:editorial && npm run test:contracts && npm run test:request-privacy",
+    "posttest": "sh scripts/unregister-vscode-test.sh",
+    "test:request-privacy": "node scripts/test-request-privacy.cjs"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.6",
@@ -340,8 +335,5 @@
     "eslint": "^10.17.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.77.0"
-  },
-  "dependencies": {
-    "openai": "^6.33.0"
   }
 }

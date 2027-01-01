@@ -33,14 +33,15 @@ export function classifyProviderError(error: unknown): ProviderError {
   if (error instanceof ProviderError) { return error; }
   const e = error && typeof error === 'object' ? error as { status?: unknown; code?: unknown; name?: unknown } : {};
   const status = typeof e.status === 'number' && Number.isInteger(e.status) && e.status >= 100 && e.status <= 599 ? e.status : undefined;
-  if (e.name === 'AbortError' || e.name === 'APIUserAbortError') { return new ProviderError('cancelled'); }
-  if (e.name === 'APIConnectionTimeoutError' || e.name === 'TimeoutError') { return new ProviderError('timeout'); }
+  if (e.name === 'AbortError') { return new ProviderError('cancelled'); }
+  if (e.name === 'TimeoutError') { return new ProviderError('timeout'); }
   if (status === 401 || e.code === 'invalid_api_key') { return new ProviderError('authentication', status); }
   if (status === 402) { return new ProviderError('credit', status); }
   if (status === 429) { return new ProviderError('rate-limit', status); }
   // OpenRouter reports a missing model as 404 with a numeric code.
   if (status === 404 || e.code === 'model_not_found' || e.code === 'model_not_available') { return new ProviderError('model', status); }
   if (status === 403) { return new ProviderError('permission', status); }
-  if (e.name === 'APIConnectionError' || e.name === 'TypeError') { return new ProviderError('network', status); }
+  // fetch reports every connection failure as a TypeError.
+  if (e.name === 'TypeError') { return new ProviderError('network', status); }
   return new ProviderError('unknown', status);
 }
