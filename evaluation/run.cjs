@@ -42,7 +42,7 @@ async function main(args) {
   const { SYSTEM_PROMPT } = require('../out/prompts/system.js');
   const { MODIFIERS } = require('../out/prompts/modifiers.js');
   const { buildPreferenceInstructions } = require('../out/editorial/preferences.js');
-  const { verifyProtectedRegions, stripInvisible } = require('../out/util/postCheck.js');
+  const { matchLineEndings, verifyProtectedRegions, stripInvisible } = require('../out/util/postCheck.js');
   const OpenAI = require('openai').default;
   const provider = options['--provider'];
   const model = options['--model'];
@@ -81,10 +81,11 @@ async function main(args) {
         record.output = parsed.rewritten;
         record.modelExplanations = parsed.changes.filter(change => change && typeof change.pattern === 'string' && typeof change.action === 'string')
           .map(({ pattern, action }) => ({ pattern, action }));
-        const issues = verifyProtectedRegions(item.source, parsed.rewritten);
+        const rewritten = matchLineEndings(item.source, parsed.rewritten);
+        const issues = verifyProtectedRegions(item.source, rewritten);
         record.protectedIssues = issues;
         record.status = issues.length ? 'hard-failure-protected-content' : 'awaiting-human-review';
-        const cleaned = issues.length ? null : stripInvisible(parsed.rewritten);
+        const cleaned = issues.length ? null : stripInvisible(rewritten);
         record.validatedOutput = cleaned?.text ?? null;
         record.cleanup = cleaned ? { invisibleCount: cleaned.invisibleCount, confusableCount: cleaned.confusableCount } : null;
       } catch {

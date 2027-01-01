@@ -250,7 +250,7 @@ suite('postCheck — protected region verification', () => {
   test('fails when code fence content changes', () => {
     const original = '```ts\nconst x = leverage(foo);\n```';
     const rewritten = '```ts\nconst x = use(foo);\n```';
-    assert.deepStrictEqual(verifyProtectedRegions(original, rewritten), ['code fence changed or missing']);
+    assert.match(verifyProtectedRegions(original, rewritten).join('|'), /^code fence changed or missing: [^|]+$/);
   });
 
   test('passes when inline code is unchanged', () => {
@@ -262,7 +262,7 @@ suite('postCheck — protected region verification', () => {
   test('fails when inline code changes', () => {
     const original = 'Run `npm run compile` before packaging.';
     const rewritten = 'Run `npm run build` before packaging.';
-    assert.deepStrictEqual(verifyProtectedRegions(original, rewritten), ['inline code changed or missing']);
+    assert.match(verifyProtectedRegions(original, rewritten).join('|'), /^inline code changed or missing: [^|]+$/);
   });
 
   test('passes when frontmatter is unchanged', () => {
@@ -274,13 +274,13 @@ suite('postCheck — protected region verification', () => {
   test('fails when frontmatter changes', () => {
     const original = '---\ntitle: My Post\n---\nBody.';
     const rewritten = '---\ntitle: Better Post\n---\nBody.';
-    assert.deepStrictEqual(verifyProtectedRegions(original, rewritten), ['frontmatter changed or missing']);
+    assert.match(verifyProtectedRegions(original, rewritten).join('|'), /^frontmatter changed or missing: [^|]+$/);
   });
 
   test('tracks duplicate protected regions by count', () => {
     const original = 'Run `npm test`, then run `npm test` again.';
     const rewritten = 'Run `npm test`, then run `npm run test` again.';
-    assert.deepStrictEqual(verifyProtectedRegions(original, rewritten), ['inline code changed or missing']);
+    assert.match(verifyProtectedRegions(original, rewritten).join('|'), /^inline code changed or missing: [^|]+$/);
   });
 
   test('collects frontmatter, code fences, and inline code', () => {
@@ -610,7 +610,7 @@ suite('stripInvisible (output integrity guard)', () => {
   });
 
   test('exotic space becomes a normal space; words do not fuse', () => {
-    const result = stripInvisible('10\u00A0km and wide\u3000gap');
+    const result = stripInvisible('10\u00A0km and wide\u2003gap');
     assert.strictEqual(result.text, '10 km and wide gap');
     assert.strictEqual(result.invisibleCount, 2);
   });

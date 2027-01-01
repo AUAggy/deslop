@@ -43,7 +43,7 @@ async function load() {
       ProgressLocation: { Notification: 15 },
       workspace: { getConfiguration: () => ({ get: key => key === 'defaultDocumentType' ? null : undefined,
         inspect: key => ({ defaultValue: false, globalValue: key === 'autoAccept' ? state.autoAccept : false }) }) },
-      commands: { executeCommand: async () => {} },
+      commands: { executeCommand: async (...args) => { state?.commands?.push(args); } },
       env: { clipboard: { writeText: async text => state.clipboard.push(text) } },
       window: {
         get activeTextEditor() { return state.editor; },
@@ -56,7 +56,7 @@ async function load() {
         showInputBox: async options => { state.lastInput = options; return state.newModel; },
         showInformationMessage: async (message) => { state.infos.push(message); return state.infoAction; },
         showWarningMessage: async (message) => { state.warnings.push(message); return state.warningAction; },
-        showErrorMessage: async (message) => { state.errors.push(message); return state.errorActions.shift(); },
+        showErrorMessage: async (message, ...actions) => { state.errors.push(message); state.offered = actions; return state.errorActions.shift(); },
         withProgress: async (_, callback) => callback({ report() {} }, { onCancellationRequested: callback => {
           state.cancelProgress = callback; return { dispose() {} };
         } }),
@@ -74,11 +74,12 @@ async function load() {
       isSelectionTooLong: text => text.length > 16000,
       callHumanize: async (key, text, type, options) => {
         state.requests.push({ key, text, type, options });
+        if (state.failure) { throw state.failure; }
         if (state.failures > 0) { state.failures--; throw new Error('SENSITIVE REMOTE PAYLOAD'); }
         return state.request ? state.request.promise : response;
       },
     },
-    '../api/errors': { classifyProviderError: () => ({ message: 'Sanitised failure.', category: 'unknown' }) },
+    '../api/errors': { classifyProviderError: error => error.category ? error : { message: 'Sanitised failure.', category: 'unknown' } },
     '../ui/diff': {
       showReview: async request => { state.reviews.push(request); return state.review.promise; },
       cancelReview: () => state?.review.resolve({ kind: 'discard' }), returnToReview: async () => {},
@@ -314,6 +315,38 @@ test('failed explicit regeneration retains prior result and request metadata', a
   await api.changeModel();
   assert.equal(state.lastInput.value, 'captured-model');
   await api.copyResult(); assert.deepEqual(state.clipboard, [response.rewritten]);
+});
+
+test('blocked rewrite names the cause and offers a copy, never an edit', async () => {
+  state.failure = { category: 'integrity', message: 'Blocked.', blocked: { text: 'Blocked prose.', issues: ['inline code changed or missing: `foo`', 'code fence changed or missing: ```sh'] } };
+  state.errorActions = ['Copy Blocked Result'];
+  await start();
+  assert.match(state.errors[0], /`foo`.*1 more/);
+  assert.deepEqual(state.clipboard, ['Blocked prose.']);
+  assert.equal(state.edits.length, 0);
+  assert.equal(state.reviews.length, 0);
+});
+
+test('Change Model is offered for a missing model and for an unexplained 400', async () => {
+  for (const failure of [{ category: 'model', message: 'x' }, { category: 'unknown', status: 400, message: 'x' }]) {
+    reset(); state.failure = failure; await start();
+    assert.ok(state.offered.includes('Change Model'));
+  }
+  reset(); state.failure = { category: 'unknown', status: 500, message: 'x' }; await start();
+  assert.ok(!state.offered.includes('Change Model'));
+});
+
+test('a missing link warns without blocking review', async () => {
+  state.text = 'See https://a.com/x now.';
+  const run = start(); await settle();
+  assert.ok(state.warnings.some(message => message.includes('https://a.com/x')));
+  assert.equal(state.reviews.length, 1);
+  api.cancelOperation(); await run;
+});
+
+test('Change Model opens the setting when idle', async () => {
+  state.commands = []; await api.changeModel();
+  assert.deepEqual(state.commands, [['workbench.action.openSettings', 'deslop.model']]);
 });
 
 (async () => {

@@ -1,4 +1,4 @@
-import { collectProtectedRegions } from '../util/postCheck';
+import { collectProtectedRanges } from '../util/postCheck';
 import type { Span } from './match';
 
 export interface Dependency {
@@ -18,7 +18,7 @@ export interface ReviewStructure {
  * kept together within its paragraph, never an automatic document-wide ban.
  */
 export function analyzeReviewStructure(text: string): ReviewStructure {
-  const protectedSpans = locateProtected(text);
+  const protectedSpans = mergeSpans(collectProtectedRanges(text));
   const joins: Dependency[] = [];
   // Comments are atomic too. A forward cursor avoids rescanning an unterminated
   // comment for every subsequent '<!--' in adversarial input.
@@ -161,24 +161,6 @@ export function analyzeReviewStructure(text: string): ReviewStructure {
   }
   for (const ranges of references.values()) { if (ranges.length > 1) { dependency(ranges, 'reference link'); } }
   return { protected: protectedSpans, joins };
-}
-
-/** Locate the authoritative guard's exact regions, excluding nested occurrences. */
-function locateProtected(text: string): Span[] {
-  const spans: Span[] = [];
-  let fenceCursor = 0;
-  let inlineCursor = 0;
-  for (const region of collectProtectedRegions(text)) {
-    let at = region.kind === 'frontmatter' ? 0 : text.indexOf(region.text, region.kind === 'code fence' ? fenceCursor : inlineCursor);
-    if (region.kind === 'inline code') {
-      while (at >= 0 && spans.some(span => span.start <= at && at < span.end)) { at = text.indexOf(region.text, at + 1); }
-    }
-    if (at < 0) { continue; }
-    spans.push({ start: at, end: at + region.text.length });
-    if (region.kind === 'code fence') { fenceCursor = at + region.text.length; }
-    if (region.kind === 'inline code') { inlineCursor = at + region.text.length; }
-  }
-  return mergeSpans(spans);
 }
 
 function mergeSpans(spans: Span[]): Span[] {

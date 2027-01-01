@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.2.1 -- unreleased
+
+- **Commit messages can be rewritten.** Text in Git commit editors was rejected as code. The same fix covers `README.rst`, `README.mdown`, `README.mkd`, and any `.rst`, `.adoc` or `.mdx` file.
+- **Windows line endings no longer block rewrites.** A reply with different line endings could look like a changed code fence, or fill the review with line-ending edits. Replies now use your document's line endings, and keep the line break at the end of your selection.
+- **More code fences are protected.** Tilde fences and indented fences, such as those inside lists, are now checked. If a rewrite changes or removes a link, DeSlop warns you.
+- **Blocked rewrites say why.** The message names the protected content that changed, and you can copy the result. It still cannot be applied.
+- **Cleanup leaves legitimate characters alone.** Joined emoji, joiners in scripts such as Persian and Hindi, minus signs, primes and ideographic spaces are no longer altered.
+- **A missing model offers Change Model.** Previously the error did not point to the model. Change Model also opens the setting when no rewrite is in progress.
+- **Escape no longer discards a review.** Use the Discard button or close the review.
+- **The Command Palette hides commands that cannot run.** Review and recovery commands appear only when they apply.
+
 ## v0.2.0 -- 2026-11-07
 
 - **Choose which edits to keep.** Include or exclude change groups in a read-only diff, inspect the combined result, and apply it with one undoable edit. Related changes may stay grouped to protect markup and code.

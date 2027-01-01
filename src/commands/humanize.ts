@@ -6,7 +6,7 @@ import type { AppliedSelectionSummary } from '../review/patch';
 import { showReview, returnToReview, cancelReview } from '../ui/diff';
 import { logChanges } from '../ui/changelog';
 import { isProseSelection, isCodeCommentSelection } from '../util/isProseSelection';
-import { verifyProtectedRegions, stripInvisible } from '../util/postCheck';
+import { missingUrls, verifyProtectedRegions, stripInvisible } from '../util/postCheck';
 import { resolveDocumentType, orderedDocumentTypes } from '../editorial/documentType';
 import { readEditorialPreferences, readRememberDocumentType, configureEditorialPreferences } from '../editorial/settings';
 import { buildPreferenceInstructions, describeEditorialPreferences } from '../editorial/preferences';
@@ -141,6 +141,14 @@ export async function humanizeSelection(context: vscode.ExtensionContext): Promi
   }
 }
 
+/** Advisory and non-blocking, including when review is skipped. */
+function warnAboutMissingLinks(original: string, rewritten: string): void {
+  const urls = missingUrls(original, rewritten);
+  if (!urls.length) { return; }
+  const more = urls.length > 1 ? ` and ${urls.length - 1} more` : '';
+  void vscode.window.showWarningMessage(`The rewrite changed or removed a link: ${urls[0]}${more}.`);
+}
+
 async function requestRewrite(op: Operation, context: vscode.ExtensionContext): Promise<void> {
   const s = op.snapshot!;
   const previous = completed;
@@ -197,6 +205,7 @@ async function requestRewrite(op: Operation, context: vscode.ExtensionContext): 
         finish(op, 'discarded');
         return;
       }
+      warnAboutMissingLinks(s.text, result.rewritten);
       if (!fresh(s)) { await recover(op, 'The source changed or closed. Your completed rewrite is available to copy.'); return; }
       if (s.autoAccept) { await applyResult(op, result.rewritten); }
       else { await reviewResult(op); }
@@ -209,14 +218,19 @@ async function requestRewrite(op: Operation, context: vscode.ExtensionContext): 
       const canRetry = attempt + 1 < MAX_ATTEMPTS;
       const actions: string[] = canRetry ? ['Retry'] : [];
       if (canRetry && failure.category === 'authentication') { actions.push('Replace Key'); }
-      if (canRetry && failure.category === 'model') { actions.push('Change Model'); }
+      // A 400 can mean an invalid model ID, but providers do not say so reliably.
+      if (canRetry && (failure.category === 'model' || failure.status === 400)) { actions.push('Change Model'); }
       if (canRetry && ['credit', 'permission', 'unknown'].includes(failure.category)) { actions.push('Manage Connection'); }
+      const blocked = failure.blocked;
+      if (blocked) { actions.push('Copy Blocked Result'); }
       if (op.result) { actions.push('Keep Result'); }
       actions.push('Discard');
+      const cause = blocked ? ` ${blocked.issues[0]}${blocked.issues.length > 1 ? ` (and ${blocked.issues.length - 1} more)` : ''}.` : '';
       const action = await vscode.window.showErrorMessage(
-        `${s.provider} / ${s.model}: ${failure.message} ${attempt + 1 < MAX_ATTEMPTS ? 'Retry retains the captured source and request choices.' : 'Retry limit reached; no further request will be sent.'}`, ...actions);
+        `${s.provider} / ${s.model}: ${failure.message}${cause} ${attempt + 1 < MAX_ATTEMPTS ? 'Retry retains the captured source and request choices.' : 'Retry limit reached; no further request will be sent.'}`, ...actions);
       if (!op.owns(failureToken)) { return; }
       if (action === 'Retry') { continue; }
+      if (action === 'Copy Blocked Result' && blocked) { await vscode.env.clipboard.writeText(blocked.text); }
       if (action === 'Replace Key' || action === 'Manage Connection') {
         try {
           if (action === 'Replace Key') { await promptAndSaveKey(context.secrets, s.provider, op.controller.signal); }
@@ -353,7 +367,10 @@ export async function changeDocumentType(): Promise<void> {
 
 export async function changeModel(): Promise<void> {
   const op = operations.active;
-  if (!op?.snapshot || !['reviewing', 'recoverable'].includes(op.state)) { return; }
+  if (!op?.snapshot || !['reviewing', 'recoverable'].includes(op.state)) {
+    await vscode.commands.executeCommand('workbench.action.openSettings', 'deslop.model');
+    return;
+  }
   const snapshot = op.snapshot;
   const model = await vscode.window.showInputBox({ prompt: `Model ID for ${snapshot.provider}; applies to this operation only`, value: snapshot.model,
     validateInput: value => value.trim() && value.length <= 200 && !/[\r\n]/.test(value) ? undefined : 'Enter a model ID (maximum 200 characters).' });

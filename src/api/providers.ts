@@ -3,7 +3,7 @@ import { ProviderError, classifyProviderError } from './errors';
 import * as vscode from 'vscode';
 import { SYSTEM_PROMPT } from '../prompts/system';
 import { MODIFIERS } from '../prompts/modifiers';
-import { verifyProtectedRegions, stripInvisible } from '../util/postCheck';
+import { matchLineEndings, verifyProtectedRegions, stripInvisible } from '../util/postCheck';
 import type { DocumentType, HumanizeResponse } from '../types';
 
 export const MAX_CHARS = 4000 * 4; // ~4000 tokens at ~4 chars/token
@@ -113,10 +113,11 @@ export async function callHumanize(
   }
 
   parsed.changes = sanitiseChanges(parsed.changes);
+  parsed.rewritten = matchLineEndings(text, parsed.rewritten);
 
   const protectedIssues = verifyProtectedRegions(text, parsed.rewritten);
   if (protectedIssues.length > 0) {
-    throw new ProviderError('integrity');
+    throw new ProviderError('integrity', undefined, { text: stripInvisible(parsed.rewritten).text, issues: protectedIssues });
   }
 
   // Output integrity guard: strip invisible Unicode and normalise confusable
@@ -172,7 +173,11 @@ export async function verifyAuthentication(apiKey: string, provider: Provider, s
     // These authenticated metadata endpoints make no completion request.
     const response = await client.get<{ data?: unknown }>(provider === 'openrouter' ? '/key' : '/api_keys/rate_limits', { timeout: 10000, signal });
     if (!response || !response.data || typeof response.data !== 'object') { throw new ProviderError('malformed'); }
-  } catch (error) { throw classifyProviderError(error); }
+  } catch (error) {
+    const failure = classifyProviderError(error);
+    // No model is involved here, so a 404 says nothing about one.
+    throw failure.category === 'model' ? new ProviderError('unknown', failure.status) : failure;
+  }
 }
 
 export async function testModelReadiness(apiKey: string, options: RequestOptions): Promise<void> {

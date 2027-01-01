@@ -210,7 +210,7 @@ suite('deterministic review composition', () => {
     const original = 'Keep `code` and `code`.';
     const patch = createReviewPatch(original, 'Keep `code`.');
     const result = composeReviewPatch(patch, ['group-1']);
-    assert.deepStrictEqual(result.issues, ['inline code changed or missing']);
+    assert.deepStrictEqual(result.issues, ['inline code changed or missing: `code`']);
     assert.strictEqual(result.text, 'Keep `code`.');
     assert.deepStrictEqual(composeReviewPatch(patch, []).issues, []);
   });
@@ -229,7 +229,7 @@ suite('deterministic review composition', () => {
   });
 
   test('confusable punctuation cleanup is validation-only', () => {
-    assert.strictEqual(validateComposedText('a', 'a\u2212b').length, 1);
+    assert.strictEqual(validateComposedText('a', 'a\u2010b').length, 1);
     assert.deepStrictEqual(validateComposedText('a', 'a—b “yes”'), []);
     assert.deepStrictEqual(validateComposedText('`a\u200b`', '`a\u200b`'), []);
   });

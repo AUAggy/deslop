@@ -1,7 +1,8 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
+import { isCommitMessageFile, isReadmeFile } from '../editorial/documentType';
 
-const PROSE_EXTENSIONS = new Set(['.md', '.txt', '.markdown', '.text']);
+const PROSE_EXTENSIONS = new Set(['.md', '.mdx', '.txt', '.markdown', '.text', '.rst', '.adoc']);
 const PROSE_FILENAMES = new Set(['license', 'readme', 'changelog', 'authors', 'contributors', 'notice', 'copying']);
 
 // Languages where # is a line-comment marker. Unknown language IDs are
@@ -33,7 +34,9 @@ function isProseDocument(document: vscode.TextDocument): boolean {
   const fileName = document.fileName;
   const dotIndex = fileName.lastIndexOf('.');
   const ext = dotIndex !== -1 ? fileName.slice(dotIndex).toLowerCase() : '';
+  // Every file the type resolver recognises must also be accepted here.
   return document.isUntitled || PROSE_EXTENSIONS.has(ext) ||
+    isReadmeFile(fileName) || isCommitMessageFile(fileName, document.languageId) ||
     PROSE_FILENAMES.has(path.basename(fileName).toLowerCase());
 }
 
@@ -79,7 +82,7 @@ export function detectOpenBlockAbove(
 
 /**
  * Returns true if the selection is prose and safe to rewrite.
- * - .md / .txt files: always prose.
+ * - Markdown, text, reStructuredText, AsciiDoc and commit-message files: always prose.
  * - Source files: prose only if every selected line is a comment or
  *   lies inside a block-comment delimiter (""", ''', <# ... #>).
  */

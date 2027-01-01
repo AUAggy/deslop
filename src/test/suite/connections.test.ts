@@ -7,7 +7,7 @@ import type * as vscode from 'vscode';
 suite('Connection security: safe errors', () => {
   const cases = [
     [{ status: 401 }, 'authentication'], [{ status: 402 }, 'credit'], [{ status: 429 }, 'rate-limit'],
-    [{ status: 403 }, 'permission'], [{ status: 404 }, 'unknown'], [{ code: 'model_not_found' }, 'model'],
+    [{ status: 403 }, 'permission'], [{ status: 404 }, 'model'], [{ status: 404, code: 404 }, 'model'], [{ status: 400, code: 400 }, 'unknown'], [{ code: 'model_not_found' }, 'model'],
     [{ name: 'APIConnectionTimeoutError' }, 'timeout'], [{ name: 'APIConnectionError' }, 'network'],
     [{ name: 'AbortError' }, 'cancelled'], ['401 invalid_api_key', 'unknown'], [null, 'unknown'],
   ] as const;

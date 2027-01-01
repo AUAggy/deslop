@@ -155,11 +155,6 @@
         "when": "deslop.reviewActive && !inQuickOpen"
       },
       {
-        "command": "deslop.review.discard",
-        "key": "escape",
-        "when": "deslop.reviewActive && !inQuickOpen"
-      },
-      {
         "command": "deslop.review.selectGroups",
         "key": "ctrl+alt+g",
         "mac": "cmd+alt+g",
@@ -167,6 +162,64 @@
       }
     ],
     "menus": {
+      "commandPalette": [
+        {
+          "command": "deslop.returnToOperation",
+          "when": "deslop.operationAvailable"
+        },
+        {
+          "command": "deslop.cancelOperation",
+          "when": "deslop.operationAvailable"
+        },
+        {
+          "command": "deslop.copyResult",
+          "when": "deslop.operationAvailable"
+        },
+        {
+          "command": "deslop.changeDocumentType",
+          "when": "deslop.operationAvailable"
+        },
+        {
+          "command": "deslop.review.applySelected",
+          "when": "deslop.reviewAvailable"
+        },
+        {
+          "command": "deslop.review.acceptAll",
+          "when": "deslop.reviewAvailable"
+        },
+        {
+          "command": "deslop.review.discard",
+          "when": "deslop.reviewAvailable"
+        },
+        {
+          "command": "deslop.review.return",
+          "when": "deslop.reviewAvailable"
+        },
+        {
+          "command": "deslop.review.selectGroups",
+          "when": "deslop.reviewAvailable"
+        },
+        {
+          "command": "deslop.review.selectAll",
+          "when": "deslop.reviewAvailable"
+        },
+        {
+          "command": "deslop.review.selectNone",
+          "when": "deslop.reviewAvailable"
+        },
+        {
+          "command": "deslop.review.showChanges",
+          "when": "deslop.reviewAvailable"
+        },
+        {
+          "command": "deslop.review.showFullProposal",
+          "when": "deslop.reviewAvailable"
+        },
+        {
+          "command": "deslop.review.copyResult",
+          "when": "deslop.reviewAvailable"
+        }
+      ],
       "editor/context": [
         {
           "command": "deslop.humanizeSelection",
@@ -270,7 +323,7 @@
     "test": "vscode-test",
     "test:workflow": "node scripts/test-workflow.cjs",
     "test:connections": "node src/test/connections.integration.cjs",
-    "test:review": "node node_modules/mocha/bin/mocha.js --ui tdd out/test/suite/reviewPatch.test.js out/test/suite/reviewUi.test.js",
+    "test:review": "node node_modules/mocha/bin/mocha.js --ui tdd out/test/suite/reviewPatch.test.js out/test/suite/reviewUi.test.js out/test/suite/textIntegrity.test.js",
     "test:editorial": "node --test evaluation/assets.test.cjs evaluation/editorial.test.cjs",
     "test:contracts": "node scripts/test-integration-contracts.cjs",
     "test:sdk-privacy": "node scripts/test-sdk-privacy.cjs",

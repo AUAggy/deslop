@@ -65,9 +65,8 @@ Related edits may stay grouped to avoid splitting markup or protected content. A
 | Rewrite selection | `Shift+Alt+D` | `Shift+Alt+D` |
 | Select change groups | `Ctrl+Alt+G` | `Cmd+Alt+G` |
 | Apply selected changes | `Ctrl+Alt+Enter` | `Cmd+Alt+Enter` |
-| Discard review | `Escape` | `Escape` |
 
-Review shortcuts apply only while the associated review is active and the picker is closed. All actions are also in the Command Palette.
+To discard, use the **Discard** button or close the review. Review shortcuts apply only while the associated review is active and the picker is closed. Review actions also appear in the Command Palette while a review is open.
 
 ## Your key, model and writing preferences
 
@@ -105,7 +104,7 @@ You pay your provider for inference. Authentication checks do not request a comp
 ## Limits
 
 - Prose selections only, up to **16,000 characters** (roughly 3,000 words). One active operation per extension host.
-- Protected-content checks cover recognised code fences, inline code and YAML/TOML frontmatter. They do not verify facts or prove meaning preservation. Check numbers, identifiers, conditions and negation before applying.
+- Protected-content checks cover backtick and tilde code fences, inline code and YAML/TOML frontmatter. A changed or removed link triggers a warning. Checks do not verify facts or prove meaning preservation. Check numbers, identifiers, conditions and negation before applying.
 - DeSlop edits for readers. It makes no AI-detector-evasion or “undetectable text” promise.
 
 For detailed grouping limits, editor compatibility and development checks, see [Testing](TESTING.md). The [editorial evaluation guide](evaluation/README.md) explains the corpus and review criteria; it is not a published quality benchmark.

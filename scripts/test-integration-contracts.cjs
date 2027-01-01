@@ -65,6 +65,17 @@ async function main() {
     }
   }
   console.log(`PASS ${count} provider/evaluation comparisons: exact completion bodies, transport settings, headers, cleanup, bounded/default preference path.`);
+  const call = source => api.callHumanize('synthetic', source, 'README', { provider: 'openrouter', model: 'synthetic-model' });
+  rewritten = 'Run:\n```sh\nnpm i\n```\n';
+  assert.equal((await call('Please run:\r\n```sh\r\nnpm i\r\n```\r\n')).rewritten, rewritten.replace(/\n/g, '\r\n'));
+  rewritten = 'Uses' + String.fromCodePoint(0x200b) + ' `bar`.';
+  await assert.rejects(call('Uses `foo`.'), error => {
+    assert.equal(error.category, 'integrity');
+    assert.deepEqual(error.blocked, { text: 'Uses `bar`.', issues: ['inline code changed or missing: `foo`'] });
+    assert.doesNotMatch(error.message + JSON.stringify(error), /foo|bar/);
+    return true;
+  });
+  console.log('PASS line endings follow the source; a blocked rewrite is recoverable but never serialised.');
   for (const key of ['autoAccept', 'showChangeLog']) {
     for (const globalValue of [undefined, false, true]) {
       const config = { inspect: () => ({ globalValue, workspaceValue: true, workspaceFolderValue: true, globalLanguageValue: true, defaultValue: false }) };
@@ -80,7 +91,16 @@ async function main() {
   const registered = [...extension.matchAll(/'(deslop\.[^']+)'\s*:/g)].map(match => match[1]).concat(actions.map(action => 'deslop.review.' + action));
   assert.deepEqual(new Set(commands), new Set(registered));
   for (const entries of Object.values(manifest.contributes.menus)) for (const item of entries) assert.ok(commands.includes(item.command));
-  for (const item of manifest.contributes.keybindings) assert.ok(commands.includes(item.command));
+  for (const item of manifest.contributes.keybindings) {
+    assert.ok(commands.includes(item.command));
+    assert.notEqual(item.key, 'escape', 'Escape must never discard a paid rewrite');
+  }
+  const palette = new Map(manifest.contributes.menus.commandPalette.map(item => [item.command, item.when]));
+  const needsOperation = ['returnToOperation', 'cancelOperation', 'copyResult', 'changeDocumentType'].map(name => 'deslop.' + name);
+  for (const command of commands) {
+    assert.equal(palette.get(command), command.startsWith('deslop.review.') ? 'deslop.reviewAvailable'
+      : needsOperation.includes(command) ? 'deslop.operationAvailable' : undefined, command);
+  }
   for (const property of ['preservePunctuationStyle', 'preserveParagraphListStructure', 'rememberDocumentType']) {
     const config = manifest.contributes.configuration.properties['deslop.' + property];
     assert.equal(config.default, false); assert.equal(config.scope, 'application');

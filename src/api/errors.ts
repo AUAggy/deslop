@@ -13,10 +13,14 @@ const MESSAGES: Record<ErrorCategory, string> = {
   unknown: 'The provider request failed. Check your account or retry explicitly.',
 };
 export type RecoveryAction = 'Replace Key' | 'Open Provider Account' | 'Change Model' | 'Retry';
+export interface BlockedRewrite { readonly text: string; readonly issues: readonly string[] }
 export class ProviderError extends Error {
   readonly actions: readonly RecoveryAction[];
-  constructor(public readonly category: ErrorCategory, public readonly status?: number) {
+  /** In-memory recovery only. Non-enumerable, so serialising the error never includes prose. */
+  declare readonly blocked?: BlockedRewrite;
+  constructor(public readonly category: ErrorCategory, public readonly status?: number, blocked?: BlockedRewrite) {
     super(MESSAGES[category]);
+    Object.defineProperty(this, 'blocked', { value: blocked, enumerable: false });
     this.name = 'ProviderError';
     this.actions = category === 'authentication' ? ['Replace Key', 'Open Provider Account']
       : category === 'credit' || category === 'permission' ? ['Open Provider Account']
@@ -34,7 +38,8 @@ export function classifyProviderError(error: unknown): ProviderError {
   if (status === 401 || e.code === 'invalid_api_key') { return new ProviderError('authentication', status); }
   if (status === 402) { return new ProviderError('credit', status); }
   if (status === 429) { return new ProviderError('rate-limit', status); }
-  if (e.code === 'model_not_found' || e.code === 'model_not_available') { return new ProviderError('model', status); }
+  // OpenRouter reports a missing model as 404 with a numeric code.
+  if (status === 404 || e.code === 'model_not_found' || e.code === 'model_not_available') { return new ProviderError('model', status); }
   if (status === 403) { return new ProviderError('permission', status); }
   if (e.name === 'APIConnectionError' || e.name === 'TypeError') { return new ProviderError('network', status); }
   return new ProviderError('unknown', status);

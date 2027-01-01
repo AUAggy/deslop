@@ -22,19 +22,29 @@ export interface DocumentTypeResolution {
   readonly source: 'default' | 'readme' | 'comment' | 'commit' | 'remembered' | 'picker';
 }
 
+const basename = (fileName: string) => fileName.split(/[\\/]/).pop() ?? '';
+
+export function isReadmeFile(fileName: string): boolean {
+  return /^readme(?:\.(?:md|markdown|mdown|mkd|rst|txt))?$/i.test(basename(fileName));
+}
+
+export function isCommitMessageFile(fileName: string, languageId?: string): boolean {
+  return languageId === 'git-commit' || /^(?:COMMIT_EDITMSG|MERGE_MSG|TAG_EDITMSG|SQUASH_MSG)$/.test(basename(fileName));
+}
+
 /** Conservative context only. An arbitrary Markdown file is not a README. */
 export function resolveDocumentType(context: DocumentTypeContext): DocumentTypeResolution {
   if (isDocumentType(context.defaultDocumentType)) {
     return { type: context.defaultDocumentType, source: 'default' };
   }
-  const basename = (context.fileName ?? '').split(/[\\/]/).pop() ?? '';
-  if (/^readme(?:\.(?:md|markdown|mdown|mkd|rst|txt))?$/i.test(basename)) {
+  const fileName = context.fileName ?? '';
+  if (isReadmeFile(fileName)) {
     return { type: 'README', source: 'readme' };
   }
   if (context.isCodeComment === true) {
     return { type: 'Docstring/Comment', source: 'comment' };
   }
-  if (context.languageId === 'git-commit' || /^(?:COMMIT_EDITMSG|MERGE_MSG|TAG_EDITMSG|SQUASH_MSG)$/.test(basename)) {
+  if (isCommitMessageFile(fileName, context.languageId)) {
     return { type: 'Commit Message', source: 'commit' };
   }
   if (context.rememberDocumentType === true && isDocumentType(context.lastDocumentType)) {
